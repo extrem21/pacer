@@ -1,4 +1,4 @@
-.PHONY: test lint types unit fleet sim calibrate compare agent real
+.PHONY: test lint types unit fleet sim calibrate compare chart reproduce agent real
 
 # These checks are independent: `make -j4 test` runs them side by side.
 test: lint types unit fleet
@@ -27,6 +27,15 @@ calibrate:
 
 compare:
 	uv run python -m lemon.eval.compare
+
+chart:
+	uv run python -m lemon.eval.chart
+
+# Every simulated number and the main chart, from scratch. Takes about 25 minutes.
+reproduce:
+	$(MAKE) calibrate
+	$(MAKE) compare
+	$(MAKE) chart
 
 # Builds the C++ agent and worker in a container, and runs their tests there.
 agent:
