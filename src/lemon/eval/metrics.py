@@ -1,5 +1,6 @@
 """Scores a detector's alarms against the faults that were really there."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from lemon.sim.faults import Fault
@@ -59,4 +60,14 @@ def score_alarms(alarms: list[Alarm], faults: list[Fault], machines: int, hours:
         false_alarms=false_alarms,
         late_alarms=late_alarms,
         healthy_hours=(machines - len(faults)) * hours + sum(f.start for f in faults),
+    )
+
+
+def pool(scores: Sequence[Score]) -> Score:
+    """Combine several runs into one score."""
+    return Score(
+        detection_hours=[h for s in scores for h in s.detection_hours],
+        false_alarms=sum(s.false_alarms for s in scores),
+        late_alarms=sum(s.late_alarms for s in scores),
+        healthy_hours=sum(s.healthy_hours for s in scores),
     )

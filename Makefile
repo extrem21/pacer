@@ -1,4 +1,4 @@
-.PHONY: test lint types unit fleet sim
+.PHONY: test lint types unit fleet sim calibrate compare
 
 # These checks are independent: `make -j4 test` runs them side by side.
 test: lint types unit fleet
@@ -20,3 +20,10 @@ fleet:
 # Pass options with ARGS, for example: make sim ARGS="--seed 2 --slowdown 0.1"
 sim:
 	uv run python -m lemon.eval.simulate $(ARGS)
+
+# Sets thresholds on calibration seeds. Run before compare.
+calibrate:
+	uv run python -m lemon.eval.calibrate
+
+compare:
+	uv run python -m lemon.eval.compare

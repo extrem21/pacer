@@ -2,11 +2,11 @@
 
 import argparse
 import statistics
-from typing import Protocol
 
 from lemon.baseline import Baseline
 from lemon.detector import DetectorConfig, SuspicionDetector
 from lemon.eval.metrics import Alarm, score_alarms
+from lemon.eval.replay import Detector
 from lemon.model import JobRecord, Outcome
 from lemon.sim.cluster import run_cluster
 from lemon.sim.config import SimConfig
@@ -14,10 +14,6 @@ from lemon.sim.faults import make_faults
 from lemon.sim.random_streams import make_streams
 from lemon.sim.workload import make_machines, make_workload
 from lemon.threshold import ThresholdDetector
-
-
-class Detector(Protocol):
-    def observe(self, record: JobRecord) -> bool: ...
 
 
 def summarise(config: SimConfig, detector: Detector, description: str) -> str:
