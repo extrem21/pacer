@@ -8,7 +8,7 @@ import pytest
 import lemon
 
 PACKAGE = Path(lemon.__file__).parent
-CORE = ["model", "baseline", "detector", "placement", "quarantine"]
+CORE = ["model", "baseline", "detector", "placement", "quarantine", "threshold"]
 
 # An allowlist, so a new import has to be considered rather than slip through.
 ALLOWED = {
