@@ -1,0 +1,99 @@
+import statistics
+from dataclasses import replace
+
+import pytest
+
+from lemon.baseline import Baseline
+from lemon.eval.simulate import summarise
+from lemon.model import Job, JobRecord, Machine, Outcome
+from lemon.sim.cluster import RunStats, run_cluster
+from lemon.sim.config import SimConfig
+from lemon.sim.faults import Fault, FaultKind, make_faults
+from lemon.sim.random_streams import make_streams
+from lemon.sim.workload import SimJob, make_machines, make_workload
+
+SMALL = SimConfig(machines=40, days=15, faulty_machines=3)
+GEN1 = Machine(0, "gen1")
+
+
+def simulate(config: SimConfig) -> tuple[RunStats, list[JobRecord]]:
+    streams = make_streams(config.seed)
+    machines = make_machines(config)
+    jobs = make_workload(config, machines, streams.workload, streams.noise)
+    records: list[JobRecord] = []
+    stats = run_cluster(config, machines, jobs, make_faults(config, streams.faults), records.append)
+    return stats, records
+
+
+def job(id: int, at: float, hours: float, urgent: bool = False, limit: float = 100) -> SimJob:
+    return SimJob(Job(id, "etl", at, limit, urgent), hours)
+
+
+def run_by_hand(jobs: list[SimJob], faults: list[Fault] | None = None) -> list[JobRecord]:
+    records: list[JobRecord] = []
+    run_cluster(SMALL, [GEN1], jobs, faults or [], records.append)
+    return records
+
+
+def test_same_seed_same_output() -> None:
+    assert simulate(SMALL) == simulate(SMALL)
+    assert summarise(SMALL, 20, 0.15) == summarise(SMALL, 20, 0.15)
+    assert simulate(SMALL)[1] != simulate(replace(SMALL, seed=2))[1]
+
+
+def test_changing_the_faults_leaves_the_workload_alone() -> None:
+    machines = make_machines(SMALL)
+    first, second = make_streams(1), make_streams(1)
+    make_faults(SMALL, first.faults)
+    assert make_workload(SMALL, machines, first.workload, first.noise) == make_workload(
+        SMALL, machines, second.workload, second.noise
+    )
+
+
+def test_healthy_deviations_average_zero_on_each_hardware() -> None:
+    _, records = simulate(replace(SMALL, faulty_machines=0, days=30))
+    baseline = Baseline()
+    seen: dict[str, list[float]] = {"gen1": [], "gen2": []}
+    for record in records:
+        x = baseline.deviation(record)
+        baseline.add(record)
+        if x is not None:
+            seen[record.hardware].append(x)
+    for deviations in seen.values():
+        assert len(deviations) > 5000
+        assert statistics.mean(deviations) == pytest.approx(0, abs=0.015)
+
+
+def test_urgent_jobs_go_first_then_oldest() -> None:
+    jobs = [job(0, 0, 5), job(1, 1, 1), job(2, 2, 1), job(3, 3, 1, urgent=True)]
+    assert [r.job_id for r in run_by_hand(jobs)] == [0, 3, 1, 2]
+
+
+def test_a_fault_slows_only_jobs_that_start_during_it() -> None:
+    fault = Fault(0, FaultKind.RECOVERING, start=1, slowdown=0.5, span=3)
+    records = run_by_hand([job(i, 0, 2) for i in range(4)], [fault])
+    # Starts are 0 (healthy), 2 (slow), 5 and 7 (recovered).
+    assert [r.duration for r in records] == [2, 3, 2, 2]
+
+
+def test_a_job_over_its_limit_is_killed() -> None:
+    (record,) = run_by_hand([job(0, 0, 10, limit=4)])
+    assert record.outcome is Outcome.TIMED_OUT
+    assert record.duration == 4
+
+
+def test_a_machine_runs_one_job_at_a_time_and_no_job_runs_twice() -> None:
+    stats, records = simulate(SMALL)
+    ids = [p.job_id for p in stats.placements]
+    assert len(ids) == len(set(ids))
+    free_at: dict[int, float] = {}
+    for record in sorted(records, key=lambda r: r.started_at):
+        assert record.started_at >= free_at.get(record.machine_id, 0)
+        free_at[record.machine_id] = record.ended_at
+
+
+def test_gradual_fault_ramps_up() -> None:
+    fault = Fault(0, FaultKind.GRADUAL, start=10, slowdown=0.2, span=100)
+    assert [fault.factor_at(t) for t in (9, 10, 60, 110, 500)] == pytest.approx(
+        [1, 1, 1.1, 1.2, 1.2]
+    )
