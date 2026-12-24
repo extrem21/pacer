@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 
 from lemon.baseline import Baseline
+from lemon.detector import DetectorConfig, SuspicionDetector
 from lemon.eval.simulate import summarise
 from lemon.model import Job, JobRecord, Machine, Outcome
 from lemon.sim.cluster import RunStats, run_cluster
@@ -37,7 +38,10 @@ def run_by_hand(jobs: list[SimJob], faults: list[Fault] | None = None) -> list[J
 
 def test_same_seed_same_output() -> None:
     assert simulate(SMALL) == simulate(SMALL)
-    assert summarise(SMALL, 20, 0.15) == summarise(SMALL, 20, 0.15)
+    first, second = (
+        summarise(SMALL, SuspicionDetector(Baseline(), DetectorConfig()), "score") for _ in range(2)
+    )
+    assert first == second
     assert simulate(SMALL)[1] != simulate(replace(SMALL, seed=2))[1]
 
 

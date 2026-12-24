@@ -1,9 +1,11 @@
-"""One seeded run with the simple threshold detector."""
+"""One seeded run with either detector."""
 
 import argparse
 import statistics
+from typing import Protocol
 
 from lemon.baseline import Baseline
+from lemon.detector import DetectorConfig, SuspicionDetector
 from lemon.eval.metrics import Alarm, score_alarms
 from lemon.model import JobRecord, Outcome
 from lemon.sim.cluster import run_cluster
@@ -14,12 +16,15 @@ from lemon.sim.workload import make_machines, make_workload
 from lemon.threshold import ThresholdDetector
 
 
-def summarise(config: SimConfig, jobs: int, limit: float) -> str:
+class Detector(Protocol):
+    def observe(self, record: JobRecord) -> bool: ...
+
+
+def summarise(config: SimConfig, detector: Detector, description: str) -> str:
     streams = make_streams(config.seed)
     machines = make_machines(config)
     workload = make_workload(config, machines, streams.workload, streams.noise)
     faults = make_faults(config, streams.faults)
-    detector = ThresholdDetector(Baseline(), jobs, limit)
     alarms: list[Alarm] = []
     outcomes: list[Outcome] = []
 
@@ -39,7 +44,7 @@ def summarise(config: SimConfig, jobs: int, limit: float) -> str:
     return "\n".join(
         [
             f"config     {config}",
-            f"detector   simple threshold, last {jobs} jobs, limit {limit}",
+            f"detector   {description}",
             f"jobs       {len(outcomes)} ended, {outcomes.count(Outcome.TIMED_OUT)} timed out",
             f"queue      median wait {wait:.2f} h, backlog at {stats.had_backlog:.0%} of job ends",
             f"faults     {len(faults)} injected, {score.missed} missed",
@@ -57,13 +62,22 @@ def main() -> None:
     parser.add_argument("--machines", type=int, default=SimConfig.machines)
     parser.add_argument("--days", type=float, default=SimConfig.days)
     parser.add_argument("--slowdown", type=float, default=SimConfig.slowdown)
+    parser.add_argument("--detector", choices=["score", "simple"], default="score")
+    parser.add_argument("--threshold", type=float, default=DetectorConfig.threshold)
     parser.add_argument("--jobs", type=int, default=50, help="jobs in the moving average")
     parser.add_argument("--limit", type=float, default=0.15, help="average log slowdown to flag")
     args = parser.parse_args()
     config = SimConfig(
         seed=args.seed, machines=args.machines, days=args.days, slowdown=args.slowdown
     )
-    print(summarise(config, args.jobs, args.limit))
+    if args.detector == "score":
+        settings = DetectorConfig(threshold=args.threshold)
+        detector = SuspicionDetector(Baseline(), settings)
+        description = f"suspicion score, {settings}"
+    else:
+        detector = ThresholdDetector(Baseline(), args.jobs, args.limit)
+        description = f"simple threshold, last {args.jobs} jobs, limit {args.limit}"
+    print(summarise(config, detector, description))
 
 
 if __name__ == "__main__":
