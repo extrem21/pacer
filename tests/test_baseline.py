@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 
 from lemon.baseline import MIN_SAMPLES, Baseline
@@ -50,3 +51,31 @@ def test_cancelled_runs_are_ignored() -> None:
     for _ in range(MIN_SAMPLES):
         baseline.add(run(1.0, machine=1, outcome=Outcome.CANCELLED))
     assert baseline.deviation(run(1.0)) is None
+
+
+def test_spread_is_learned_and_ignores_outliers() -> None:
+    rng = np.random.default_rng(0)
+    baseline = Baseline()
+    for i, z in enumerate(rng.standard_normal(500)):
+        baseline.add(run(100.0 if i % 25 == 0 else math.exp(0.2 * float(z)), machine=1))
+    normal = baseline.normal("etl", "gen1", excluding=0)
+    assert normal is not None
+    assert normal.sigma == pytest.approx(0.2, rel=0.15)
+
+
+def test_a_release_moves_the_median_and_widens_the_spread_only_while_mixed() -> None:
+    rng = np.random.default_rng(0)
+    baseline = Baseline()
+    sigmas: dict[int, float] = {}
+    for i, z in enumerate(rng.standard_normal(540)):
+        shift = 0.2 if i >= 500 else 0.0
+        baseline.add(run(math.exp(shift + 0.05 * float(z)), machine=1))
+        normal = baseline.normal("etl", "gen1", excluding=0)
+        if normal is not None:
+            sigmas[i] = normal.sigma
+    final = baseline.normal("etl", "gen1", excluding=0)
+    assert final is not None
+    assert final.log_runtime == pytest.approx(0.2, abs=0.03)
+    assert sigmas[499] == pytest.approx(0.05, rel=0.3)
+    assert sigmas[515] > 0.07
+    assert sigmas[539] == pytest.approx(0.05, rel=0.4)
