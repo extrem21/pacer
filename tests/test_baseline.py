@@ -79,3 +79,27 @@ def test_a_release_moves_the_median_and_widens_the_spread_only_while_mixed() -> 
     assert sigmas[499] == pytest.approx(0.05, rel=0.3)
     assert sigmas[515] > 0.07
     assert sigmas[539] == pytest.approx(0.05, rel=0.4)
+
+
+def test_matches_a_plain_calculation() -> None:
+    """The fast version against the definition, on runs from a few machines."""
+    rng = np.random.default_rng(3)
+    baseline = Baseline(window=60, recent=30)
+    runs: list[tuple[int, float]] = []
+    for z in rng.standard_normal(300):
+        machine, x = int(rng.integers(0, 6)), 0.3 * float(z)
+        baseline.add(run(math.exp(x), machine=machine))
+        runs.append((machine, x))
+        others = [v for m, v in runs[-60:] if m != 0]
+        normal = baseline.normal("etl", "gen1", excluding=0)
+        if len(others) < MIN_SAMPLES:
+            assert normal is None
+            continue
+        recent = np.sort(others[-30:])
+        mad = np.median(np.abs(np.array(others) - np.median(others)))
+        assert normal is not None
+        assert normal.log_runtime == pytest.approx(float(np.median(recent)))
+        assert normal.sigma == pytest.approx(
+            max(1.4826 * float(mad), float(recent[-4] - recent[3]) / 2.563)
+        )
+        assert baseline.sigma("etl", "gen1") == normal.sigma
