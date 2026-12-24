@@ -1,6 +1,6 @@
 """Settings for one simulated run."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -34,11 +34,11 @@ class SimConfig:
     seed: int = 1
     machines: int = 200
     days: float = 30
-    load: float = 0.95  # work arriving, as a share of what healthy machines can do
+    load: float = 0.98  # work arriving, as a share of what healthy machines can do
     urgent_share: float = 0.05
     time_limit_factor: float = 4.0  # killed after this many typical runtimes
-    faulty_machines: int = 12
-    slowdown: float = 0.20
+    faulty_machines: int = 4
+    slowdown: float = 0.10
     warmup_days: float = 5  # no fault starts before this
     job_types: tuple[JobType, ...] = JOB_TYPES
     hardware: tuple[Hardware, ...] = HARDWARE
@@ -46,3 +46,18 @@ class SimConfig:
     @property
     def hours(self) -> float:
         return self.days * 24
+
+
+def with_predictable_share(config: SimConfig, share: float) -> SimConfig:
+    """Make steady job types this share of all jobs, keeping the mix within each group."""
+    steady = sum(t.share for t in config.job_types if t.sigma < 0.10)
+    return replace(
+        config,
+        job_types=tuple(
+            replace(
+                t,
+                share=t.share * (share / steady if t.sigma < 0.10 else (1 - share) / (1 - steady)),
+            )
+            for t in config.job_types
+        ),
+    )

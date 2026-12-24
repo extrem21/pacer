@@ -1,44 +1,44 @@
-"""The detector versions being compared, each with one threshold to calibrate."""
+"""The versions being compared, each with one threshold to calibrate."""
 
-import math
 from dataclasses import dataclass
+from enum import Enum
 
 from lemon.baseline import Baseline
+from lemon.controller import Controller
 from lemon.detector import DetectorConfig, SuspicionDetector
-from lemon.eval.replay import Detector
+from lemon.placement import NormalPlacement, SwapConfig, SwapPlacement
+from lemon.quarantine import Quarantine, QuarantineConfig
 from lemon.threshold import ThresholdDetector
 
+# Averages over 25, 50, 100 and 200 jobs were tried on calibration seeds, and 100
+# detected faults soonest at an equal false-alarm rate.
+SIMPLE_JOBS = 100
 
-@dataclass(frozen=True)
-class SimpleThreshold:
-    jobs: int  # length of the moving average
 
-    @property
-    def name(self) -> str:
-        return f"simple threshold, last {self.jobs} jobs"
-
-    @property
-    def grid(self) -> list[float]:
-        # The noise in an average shrinks with the square root of its length.
-        return [round(k * 0.1 / math.sqrt(self.jobs), 5) for k in range(6, 20)]
-
-    def build(self, baseline: Baseline, threshold: float) -> Detector:
-        return ThresholdDetector(baseline, self.jobs, threshold)
+class Version(Enum):
+    SIMPLE = "simple threshold"
+    WATCH = "watch only"
+    PLACEMENT = "with placement"
 
 
 @dataclass(frozen=True)
-class WatchOnly:
-    name: str = "suspicion score, watch only"
-
-    @property
-    def grid(self) -> list[float]:
-        return [k / 2 for k in range(12, 31)]
-
-    def build(self, baseline: Baseline, threshold: float) -> Detector:
-        return SuspicionDetector(baseline, DetectorConfig(threshold=threshold))
+class Built:
+    controller: Controller
+    quarantine: Quarantine
+    swap: SwapPlacement | None
 
 
-Version = SimpleThreshold | WatchOnly
-# The simple detector is tried at several lengths so that it competes at its best.
-SIMPLE = (SimpleThreshold(25), SimpleThreshold(50), SimpleThreshold(100), SimpleThreshold(200))
-WATCH = WatchOnly()
+def build(version: Version, threshold: float, machines: int) -> Built:
+    """Everything but the detector and the placement policy is the same for all."""
+    baseline = Baseline()
+    config = SwapConfig()
+    if version is Version.SIMPLE:
+        detector = ThresholdDetector(baseline, SIMPLE_JOBS, threshold)
+    else:
+        detector = SuspicionDetector(baseline, DetectorConfig(threshold=threshold))
+    swap = None
+    if version is Version.PLACEMENT:
+        swap = SwapPlacement(detector.score, baseline.sigma, config)
+    quarantine = Quarantine(machines, QuarantineConfig())
+    controller = Controller(baseline, detector, swap or NormalPlacement(), quarantine, config)
+    return Built(controller, quarantine, swap)

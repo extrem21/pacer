@@ -4,9 +4,10 @@ from dataclasses import replace
 import pytest
 
 from lemon.baseline import Baseline
-from lemon.detector import DetectorConfig, SuspicionDetector
 from lemon.eval.simulate import summarise
+from lemon.eval.versions import Version, build
 from lemon.model import Job, JobRecord, Machine, Outcome
+from lemon.placement import NormalPlacement
 from lemon.sim.cluster import RunStats, run_cluster
 from lemon.sim.config import SimConfig
 from lemon.sim.faults import Fault, FaultKind, make_faults
@@ -17,13 +18,26 @@ SMALL = SimConfig(machines=40, days=15, faulty_machines=3)
 GEN1 = Machine(0, "gen1")
 
 
+class Watcher(NormalPlacement):
+    """Places normally, removes nothing, and keeps the records."""
+
+    def __init__(self) -> None:
+        self.records: list[JobRecord] = []
+
+    def job_ended(self, record: JobRecord) -> float | None:
+        self.records.append(record)
+
+    def machine_returned(self, machine_id: int) -> None:
+        raise AssertionError("nothing was removed")
+
+
 def simulate(config: SimConfig) -> tuple[RunStats, list[JobRecord]]:
     streams = make_streams(config.seed)
     machines = make_machines(config)
     jobs = make_workload(config, machines, streams.workload, streams.noise)
-    records: list[JobRecord] = []
-    stats = run_cluster(config, machines, jobs, make_faults(config, streams.faults), records.append)
-    return stats, records
+    watcher = Watcher()
+    stats = run_cluster(config, machines, jobs, make_faults(config, streams.faults), watcher)
+    return stats, watcher.records
 
 
 def job(id: int, at: float, hours: float, urgent: bool = False, limit: float = 100) -> SimJob:
@@ -31,16 +45,14 @@ def job(id: int, at: float, hours: float, urgent: bool = False, limit: float = 1
 
 
 def run_by_hand(jobs: list[SimJob], faults: list[Fault] | None = None) -> list[JobRecord]:
-    records: list[JobRecord] = []
-    run_cluster(SMALL, [GEN1], jobs, faults or [], records.append)
-    return records
+    watcher = Watcher()
+    run_cluster(SMALL, [GEN1], jobs, faults or [], watcher)
+    return watcher.records
 
 
 def test_same_seed_same_output() -> None:
     assert simulate(SMALL) == simulate(SMALL)
-    first, second = (
-        summarise(SMALL, SuspicionDetector(Baseline(), DetectorConfig()), "score") for _ in range(2)
-    )
+    first, second = (summarise(SMALL, Version.PLACEMENT, 6.0) for _ in range(2))
     assert first == second
     assert simulate(SMALL)[1] != simulate(replace(SMALL, seed=2))[1]
 
@@ -101,3 +113,25 @@ def test_gradual_fault_ramps_up() -> None:
     assert [fault.factor_at(t) for t in (9, 10, 60, 110, 500)] == pytest.approx(
         [1, 1, 1.1, 1.2, 1.2]
     )
+
+
+def test_every_version_runs_the_same_jobs_once_and_obeys_quarantine() -> None:
+    streams = make_streams(1)
+    machines = make_machines(SMALL)
+    # Work stops arriving halfway, so every version has time to finish all of it.
+    jobs = [
+        j
+        for j in make_workload(SMALL, machines, streams.workload, streams.noise)
+        if j.job.submitted_at < SMALL.hours / 2
+    ]
+    everything = {j.job.id for j in jobs}
+    urgent = {j.job.id for j in jobs if j.job.urgent}
+    faults = make_faults(SMALL, streams.faults)
+    for version, threshold in ((Version.SIMPLE, 0.05), (Version.WATCH, 3), (Version.PLACEMENT, 3)):
+        built = build(version, threshold, SMALL.machines)
+        stats = run_cluster(SMALL, machines, jobs, faults, built.controller)
+        ran = [p.job_id for p in stats.placements]
+        assert len(ran) == len(set(ran))
+        assert set(ran) == everything
+        assert urgent
+        assert stats.hours_out > 0

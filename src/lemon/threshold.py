@@ -14,6 +14,10 @@ class ThresholdDetector:
         self._recent: dict[int, deque[float]] = {}
         self._totals: dict[int, float] = {}  # running sums, so long averages stay cheap
 
+    def score(self, machine_id: int) -> float:
+        """This detector only flags, so no machine is ever partly suspicious."""
+        return 0.0
+
     def observe(self, record: JobRecord) -> bool:
         """Take in one finished run. True means its machine has just been flagged."""
         x = self._baseline.deviation(record)

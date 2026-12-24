@@ -7,20 +7,43 @@ import json
 import math
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, replace
-from functools import partial
+from dataclasses import dataclass, replace
+from itertools import product
 from pathlib import Path
 
-from lemon.eval.metrics import Score, pool
-from lemon.eval.replay import save_run
-from lemon.eval.versions import SIMPLE, WATCH, Version
-from lemon.sim.config import SimConfig
+from lemon.eval.live import RunResult, run_live
+from lemon.eval.metrics import pool
+from lemon.eval.versions import Version
+from lemon.sim.config import SimConfig, with_predictable_share
 
 CALIBRATION_SEEDS = range(1000, 1020)
 TARGET_RATE = 10.0  # false alarms per 1,000 machines per month
-CONFIG = SimConfig(slowdown=0.10)
 WORKERS = 6
 OUTPUT = Path("results/thresholds.json")
+GRIDS = {
+    Version.SIMPLE: (0.09, 0.11, 0.13),
+    Version.WATCH: (7.0, 9.0, 11.0),
+    Version.PLACEMENT: (8.0, 10.0, 12.0),
+}
+
+
+@dataclass(frozen=True)
+class Setting:
+    """A kind of cluster. Each needs its own thresholds."""
+
+    load: float
+    predictable: float  # share of jobs whose runtimes are steady
+
+    @property
+    def key(self) -> str:
+        return f"load {self.load:.0%}, {self.predictable:.0%} predictable"
+
+    def config(self, seed: int, slowdown: float = 0.10) -> SimConfig:
+        base = replace(SimConfig(), load=self.load, seed=seed, slowdown=slowdown)
+        return with_predictable_share(base, self.predictable)
+
+
+SETTINGS = (Setting(0.98, 0.15), Setting(0.98, 0.05), Setting(0.95, 0.15))
 
 
 def threshold_for_rate(grid: Sequence[float], rates: Sequence[float], target: float) -> float:
@@ -38,49 +61,42 @@ def threshold_for_rate(grid: Sequence[float], rates: Sequence[float], target: fl
     raise ValueError(f"target rate {target} is outside the grid: rates {list(rates)}")
 
 
-def score_grids(versions: Sequence[Version], seed: int) -> list[list[Score]]:
-    run = save_run(replace(CONFIG, seed=seed))
-    return [[run.score(partial(v.build, threshold=t)) for t in v.grid] for v in versions]
+def _run(task: tuple[Setting, Version, float, int]) -> RunResult:
+    setting, version, threshold, seed = task
+    return run_live(setting.config(seed), version, threshold)
 
 
 def main() -> None:
-    versions: list[Version] = [*SIMPLE, WATCH]
+    points = [(s, v, t) for s, v in product(SETTINGS, Version) for t in GRIDS[v]]
+    tasks = [(s, v, t, seed) for s, v, t in points for seed in CALIBRATION_SEEDS]
     with ProcessPoolExecutor(WORKERS) as executor:
-        by_seed = list(executor.map(partial(score_grids, versions), CALIBRATION_SEEDS))
+        results = dict(zip(tasks, executor.map(_run, tasks), strict=True))
 
-    print(f"config  {CONFIG}")
+    print(f"config  {SimConfig()}")
     print(f"seeds   {CALIBRATION_SEEDS.start}-{CALIBRATION_SEEDS.stop - 1}")
     print(f"target  {TARGET_RATE} false alarms per 1,000 machine-months")
-    thresholds: dict[str, float] = {}
-    medians: dict[str, float] = {}
-    for v, version in enumerate(versions):
-        pooled = [pool([grids[v][t] for grids in by_seed]) for t in range(len(version.grid))]
-        rates = [s.false_alarms_per_1000_machine_months for s in pooled]
-        threshold = threshold_for_rate(version.grid, rates, TARGET_RATE)
-        # Detection at the nearest grid point is close enough to choose a length by.
-        nearest = min(range(len(rates)), key=lambda t: abs(version.grid[t] - threshold))
-        median = pooled[nearest].detection_quantile(0.5)
-        thresholds[version.name] = threshold
-        medians[version.name] = math.inf if median is None else median
-        print(f"{version.name:32} threshold {threshold:.4f}, median {medians[version.name]:.1f} h")
+    thresholds: dict[str, dict[str, float]] = {}
+    for setting in SETTINGS:
+        print(setting.key)
+        thresholds[setting.key] = {}
+        for version in Version:
+            rates: list[float] = []
+            for t in GRIDS[version]:
+                score = pool([results[setting, version, t, s].score for s in CALIBRATION_SEEDS])
+                rates.append(score.false_alarms_per_1000_machine_months)
+            found = threshold_for_rate(GRIDS[version], rates, TARGET_RATE)
+            thresholds[setting.key][version.value] = found
+            tried = ", ".join(f"{t}: {r:.1f}" for t, r in zip(GRIDS[version], rates, strict=True))
+            print(f"  {version.value:16} threshold {found:.4f}  (rates {tried})")
 
-    best = min(SIMPLE, key=lambda s: medians[s.name])
-    print(f"best simple threshold uses the last {best.jobs} jobs")
     OUTPUT.parent.mkdir(exist_ok=True)
-    OUTPUT.write_text(
-        json.dumps(
-            {
-                "config": {**asdict(CONFIG), "seed": None},
-                "seeds": [CALIBRATION_SEEDS.start, CALIBRATION_SEEDS.stop - 1],
-                "target_rate": TARGET_RATE,
-                "simple_jobs": best.jobs,
-                "simple_threshold": thresholds[best.name],
-                "watch_threshold": thresholds[WATCH.name],
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    saved = {
+        "seeds": [CALIBRATION_SEEDS.start, CALIBRATION_SEEDS.stop - 1],
+        "target_rate": TARGET_RATE,
+        "config": str(SimConfig()),
+        "thresholds": thresholds,
+    }
+    OUTPUT.write_text(json.dumps(saved, indent=2) + "\n")
 
 
 if __name__ == "__main__":
