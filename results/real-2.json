@@ -1,0 +1,900 @@
+{
+ "args": {
+  "repeats": 10,
+  "healthy": 300,
+  "seed": 1,
+  "name": "real-2"
+ },
+ "detector": {
+  "slowdown": 0.2,
+  "threshold": 12.0,
+  "min_sigma": 0.03,
+  "max_step": 5.0
+ },
+ "thresholds": {
+  "watch only": 21.727088262058732,
+  "with placement": 16.463131997265045
+ },
+ "trials": [
+  {
+   "trial_id": 0,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 5,
+   "seconds": null,
+   "jobs": 99,
+   "false_alarms": 0,
+   "total_seconds": 130.59315191581845,
+   "slow_stalls": {
+    "interval": 122450772,
+    "cpu": 55512228,
+    "memory": 0,
+    "io": 1011449
+   },
+   "other_stalls": {
+    "interval": 854369667,
+    "cpu": 337369250,
+    "memory": 0,
+    "io": 13793017
+   }
+  },
+  {
+   "trial_id": 1,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 5,
+   "seconds": null,
+   "jobs": 107,
+   "false_alarms": 0,
+   "total_seconds": 130.65851254202425,
+   "slow_stalls": {
+    "interval": 121972206,
+    "cpu": 53844307,
+    "memory": 0,
+    "io": 903871
+   },
+   "other_stalls": {
+    "interval": 853240669,
+    "cpu": 329125023,
+    "memory": 0,
+    "io": 13132790
+   }
+  },
+  {
+   "trial_id": 2,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 0,
+   "seconds": null,
+   "jobs": 97,
+   "false_alarms": 0,
+   "total_seconds": 130.37013162486255,
+   "slow_stalls": {
+    "interval": 122433809,
+    "cpu": 26796189,
+    "memory": 0,
+    "io": 26517757
+   },
+   "other_stalls": {
+    "interval": 858782331,
+    "cpu": 313001833,
+    "memory": 0,
+    "io": 13787050
+   }
+  },
+  {
+   "trial_id": 3,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 0,
+   "seconds": 57.873235625214875,
+   "jobs": 54,
+   "false_alarms": 0,
+   "total_seconds": 68.16240987554193,
+   "slow_stalls": {
+    "interval": 59220756,
+    "cpu": 15051060,
+    "memory": 0,
+    "io": 10898773
+   },
+   "other_stalls": {
+    "interval": 414739042,
+    "cpu": 158936280,
+    "memory": 0,
+    "io": 8141838
+   }
+  },
+  {
+   "trial_id": 4,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 0,
+   "seconds": 49.61020779237151,
+   "jobs": 36,
+   "false_alarms": 0,
+   "total_seconds": 59.878636833280325,
+   "slow_stalls": {
+    "interval": 52583944,
+    "cpu": 19208898,
+    "memory": 0,
+    "io": 931535
+   },
+   "other_stalls": {
+    "interval": 367635227,
+    "cpu": 121710720,
+    "memory": 0,
+    "io": 7336026
+   }
+  },
+  {
+   "trial_id": 5,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 0,
+   "seconds": 61.497911708429456,
+   "jobs": 38,
+   "false_alarms": 0,
+   "total_seconds": 71.84054641611874,
+   "slow_stalls": {
+    "interval": 65848512,
+    "cpu": 28689826,
+    "memory": 0,
+    "io": 1196058
+   },
+   "other_stalls": {
+    "interval": 461696044,
+    "cpu": 165684426,
+    "memory": 0,
+    "io": 8215962
+   }
+  },
+  {
+   "trial_id": 6,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 1,
+   "seconds": null,
+   "jobs": 100,
+   "false_alarms": 1,
+   "total_seconds": 130.34403858426958,
+   "slow_stalls": {
+    "interval": 123498534,
+    "cpu": 34402026,
+    "memory": 0,
+    "io": 16020659
+   },
+   "other_stalls": {
+    "interval": 866738399,
+    "cpu": 283051654,
+    "memory": 0,
+    "io": 15380763
+   }
+  },
+  {
+   "trial_id": 7,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 1,
+   "seconds": null,
+   "jobs": 79,
+   "false_alarms": 2,
+   "total_seconds": 130.33633641712368,
+   "slow_stalls": {
+    "interval": 121988773,
+    "cpu": 39515865,
+    "memory": 0,
+    "io": 11877654
+   },
+   "other_stalls": {
+    "interval": 854759820,
+    "cpu": 314785030,
+    "memory": 0,
+    "io": 13501537
+   }
+  },
+  {
+   "trial_id": 8,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 1,
+   "seconds": 92.53715920913965,
+   "jobs": 79,
+   "false_alarms": 0,
+   "total_seconds": 102.86204437538981,
+   "slow_stalls": {
+    "interval": 94985104,
+    "cpu": 43796217,
+    "memory": 0,
+    "io": 1042092
+   },
+   "other_stalls": {
+    "interval": 663067962,
+    "cpu": 255231702,
+    "memory": 0,
+    "io": 10137317
+   }
+  },
+  {
+   "trial_id": 9,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 1,
+   "seconds": 39.401606417261064,
+   "jobs": 25,
+   "false_alarms": 0,
+   "total_seconds": 49.79540262464434,
+   "slow_stalls": {
+    "interval": 41303287,
+    "cpu": 16901891,
+    "memory": 0,
+    "io": 590932
+   },
+   "other_stalls": {
+    "interval": 289633523,
+    "cpu": 102587643,
+    "memory": 0,
+    "io": 6527698
+   }
+  },
+  {
+   "trial_id": 10,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 4,
+   "seconds": null,
+   "jobs": 72,
+   "false_alarms": 0,
+   "total_seconds": 131.28065808303654,
+   "slow_stalls": {
+    "interval": 124285903,
+    "cpu": 42927512,
+    "memory": 0,
+    "io": 2841009
+   },
+   "other_stalls": {
+    "interval": 870391689,
+    "cpu": 295687227,
+    "memory": 0,
+    "io": 15221433
+   }
+  },
+  {
+   "trial_id": 11,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 4,
+   "seconds": null,
+   "jobs": 74,
+   "false_alarms": 0,
+   "total_seconds": 130.37214941717684,
+   "slow_stalls": {
+    "interval": 121979887,
+    "cpu": 42313123,
+    "memory": 0,
+    "io": 1742198
+   },
+   "other_stalls": {
+    "interval": 852158155,
+    "cpu": 296742307,
+    "memory": 0,
+    "io": 12350968
+   }
+  },
+  {
+   "trial_id": 12,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 4,
+   "seconds": 73.71753595862538,
+   "jobs": 28,
+   "false_alarms": 0,
+   "total_seconds": 84.12661266606301,
+   "slow_stalls": {
+    "interval": 75904850,
+    "cpu": 28021672,
+    "memory": 0,
+    "io": 1132778
+   },
+   "other_stalls": {
+    "interval": 531262859,
+    "cpu": 170914218,
+    "memory": 0,
+    "io": 10894426
+   }
+  },
+  {
+   "trial_id": 13,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 4,
+   "seconds": null,
+   "jobs": 43,
+   "false_alarms": 0,
+   "total_seconds": 132.11854741629213,
+   "slow_stalls": {
+    "interval": 128088334,
+    "cpu": 52139719,
+    "memory": 0,
+    "io": 2744206
+   },
+   "other_stalls": {
+    "interval": 896280011,
+    "cpu": 290365258,
+    "memory": 0,
+    "io": 24789077
+   }
+  },
+  {
+   "trial_id": 14,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 2,
+   "seconds": null,
+   "jobs": 64,
+   "false_alarms": 0,
+   "total_seconds": 131.39800637494773,
+   "slow_stalls": {
+    "interval": 126714248,
+    "cpu": 44009282,
+    "memory": 0,
+    "io": 3476102
+   },
+   "other_stalls": {
+    "interval": 887632981,
+    "cpu": 297125715,
+    "memory": 0,
+    "io": 18650293
+   }
+  },
+  {
+   "trial_id": 15,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 2,
+   "seconds": null,
+   "jobs": 47,
+   "false_alarms": 0,
+   "total_seconds": 130.60149479098618,
+   "slow_stalls": {
+    "interval": 124238503,
+    "cpu": 40190625,
+    "memory": 0,
+    "io": 2636173
+   },
+   "other_stalls": {
+    "interval": 869685844,
+    "cpu": 282215560,
+    "memory": 0,
+    "io": 22917614
+   }
+  },
+  {
+   "trial_id": 16,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 2,
+   "seconds": null,
+   "jobs": 43,
+   "false_alarms": 0,
+   "total_seconds": 130.85803808271885,
+   "slow_stalls": {
+    "interval": 122992730,
+    "cpu": 51279517,
+    "memory": 0,
+    "io": 2208464
+   },
+   "other_stalls": {
+    "interval": 862773985,
+    "cpu": 289831457,
+    "memory": 0,
+    "io": 20213838
+   }
+  },
+  {
+   "trial_id": 17,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 2,
+   "seconds": null,
+   "jobs": 96,
+   "false_alarms": 0,
+   "total_seconds": 130.55054216645658,
+   "slow_stalls": {
+    "interval": 122600764,
+    "cpu": 56499716,
+    "memory": 0,
+    "io": 1452992
+   },
+   "other_stalls": {
+    "interval": 855999933,
+    "cpu": 325315819,
+    "memory": 0,
+    "io": 12926834
+   }
+  },
+  {
+   "trial_id": 18,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 6,
+   "seconds": null,
+   "jobs": 103,
+   "false_alarms": 0,
+   "total_seconds": 130.30951329227537,
+   "slow_stalls": {
+    "interval": 121318189,
+    "cpu": 17374806,
+    "memory": 0,
+    "io": 42643405
+   },
+   "other_stalls": {
+    "interval": 849738543,
+    "cpu": 343912594,
+    "memory": 0,
+    "io": 10610097
+   }
+  },
+  {
+   "trial_id": 19,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 6,
+   "seconds": 92.93926995806396,
+   "jobs": 71,
+   "false_alarms": 0,
+   "total_seconds": 103.3505279161036,
+   "slow_stalls": {
+    "interval": 96049986,
+    "cpu": 24951947,
+    "memory": 0,
+    "io": 14922000
+   },
+   "other_stalls": {
+    "interval": 670634333,
+    "cpu": 253913802,
+    "memory": 0,
+    "io": 9680749
+   }
+  },
+  {
+   "trial_id": 20,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 6,
+   "seconds": 103.7022395003587,
+   "jobs": 76,
+   "false_alarms": 0,
+   "total_seconds": 114.15516095794737,
+   "slow_stalls": {
+    "interval": 106007727,
+    "cpu": 48221545,
+    "memory": 0,
+    "io": 1493858
+   },
+   "other_stalls": {
+    "interval": 741889519,
+    "cpu": 284833848,
+    "memory": 0,
+    "io": 10295198
+   }
+  },
+  {
+   "trial_id": 21,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 6,
+   "seconds": 18.43396066594869,
+   "jobs": 14,
+   "false_alarms": 0,
+   "total_seconds": 28.730059834197164,
+   "slow_stalls": {
+    "interval": 19559762,
+    "cpu": 8576960,
+    "memory": 0,
+    "io": 329378
+   },
+   "other_stalls": {
+    "interval": 139005040,
+    "cpu": 49507496,
+    "memory": 0,
+    "io": 2354211
+   }
+  },
+  {
+   "trial_id": 22,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 3,
+   "seconds": 109.57045258302242,
+   "jobs": 92,
+   "false_alarms": 0,
+   "total_seconds": 119.9488338753581,
+   "slow_stalls": {
+    "interval": 112118844,
+    "cpu": 27250088,
+    "memory": 0,
+    "io": 19223416
+   },
+   "other_stalls": {
+    "interval": 783205756,
+    "cpu": 291714630,
+    "memory": 0,
+    "io": 12976618
+   }
+  },
+  {
+   "trial_id": 23,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 3,
+   "seconds": null,
+   "jobs": 94,
+   "false_alarms": 0,
+   "total_seconds": 130.37563962489367,
+   "slow_stalls": {
+    "interval": 122501268,
+    "cpu": 38352473,
+    "memory": 0,
+    "io": 9763760
+   },
+   "other_stalls": {
+    "interval": 855676186,
+    "cpu": 310225177,
+    "memory": 0,
+    "io": 15082060
+   }
+  },
+  {
+   "trial_id": 24,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 3,
+   "seconds": 61.76031516585499,
+   "jobs": 45,
+   "false_alarms": 0,
+   "total_seconds": 72.11026687454432,
+   "slow_stalls": {
+    "interval": 67360267,
+    "cpu": 27569664,
+    "memory": 0,
+    "io": 839952
+   },
+   "other_stalls": {
+    "interval": 470021228,
+    "cpu": 167109951,
+    "memory": 0,
+    "io": 7060057
+   }
+  },
+  {
+   "trial_id": 25,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 3,
+   "seconds": 46.83233808353543,
+   "jobs": 36,
+   "false_alarms": 0,
+   "total_seconds": 57.15360387507826,
+   "slow_stalls": {
+    "interval": 49225729,
+    "cpu": 20538104,
+    "memory": 0,
+    "io": 968850
+   },
+   "other_stalls": {
+    "interval": 346198172,
+    "cpu": 123672476,
+    "memory": 0,
+    "io": 7370485
+   }
+  },
+  {
+   "trial_id": 26,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 7,
+   "seconds": null,
+   "jobs": 63,
+   "false_alarms": 2,
+   "total_seconds": 130.4269337914884,
+   "slow_stalls": {
+    "interval": 124094977,
+    "cpu": 32328078,
+    "memory": 0,
+    "io": 12308094
+   },
+   "other_stalls": {
+    "interval": 867077931,
+    "cpu": 300854616,
+    "memory": 0,
+    "io": 23240025
+   }
+  },
+  {
+   "trial_id": 27,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 7,
+   "seconds": null,
+   "jobs": 73,
+   "false_alarms": 0,
+   "total_seconds": 132.0924496250227,
+   "slow_stalls": {
+    "interval": 124349719,
+    "cpu": 42665622,
+    "memory": 0,
+    "io": 4112757
+   },
+   "other_stalls": {
+    "interval": 870004447,
+    "cpu": 293956408,
+    "memory": 0,
+    "io": 21716449
+   }
+  },
+  {
+   "trial_id": 28,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 7,
+   "seconds": 61.32525666616857,
+   "jobs": 50,
+   "false_alarms": 0,
+   "total_seconds": 71.66524304263294,
+   "slow_stalls": {
+    "interval": 66846048,
+    "cpu": 27929024,
+    "memory": 0,
+    "io": 830423
+   },
+   "other_stalls": {
+    "interval": 467200336,
+    "cpu": 171491041,
+    "memory": 0,
+    "io": 7599465
+   }
+  },
+  {
+   "trial_id": 29,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 7,
+   "seconds": 106.03923199977726,
+   "jobs": 86,
+   "false_alarms": 0,
+   "total_seconds": 116.52838795818388,
+   "slow_stalls": {
+    "interval": 108374418,
+    "cpu": 49283002,
+    "memory": 0,
+    "io": 1343568
+   },
+   "other_stalls": {
+    "interval": 759069429,
+    "cpu": 299169916,
+    "memory": 0,
+    "io": 11595090
+   }
+  },
+  {
+   "trial_id": 30,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 5,
+   "seconds": 100.29152379091829,
+   "jobs": 99,
+   "false_alarms": 0,
+   "total_seconds": 110.64683470875025,
+   "slow_stalls": {
+    "interval": 102066441,
+    "cpu": 23629668,
+    "memory": 0,
+    "io": 19248860
+   },
+   "other_stalls": {
+    "interval": 715511119,
+    "cpu": 250357060,
+    "memory": 0,
+    "io": 11810350
+   }
+  },
+  {
+   "trial_id": 31,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 5,
+   "seconds": null,
+   "jobs": 103,
+   "false_alarms": 0,
+   "total_seconds": 130.57164291664958,
+   "slow_stalls": {
+    "interval": 123191324,
+    "cpu": 32800935,
+    "memory": 0,
+    "io": 14112941
+   },
+   "other_stalls": {
+    "interval": 861256769,
+    "cpu": 313200474,
+    "memory": 0,
+    "io": 14888049
+   }
+  },
+  {
+   "trial_id": 32,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 5,
+   "seconds": 40.808989374898374,
+   "jobs": 21,
+   "false_alarms": 0,
+   "total_seconds": 51.20602662488818,
+   "slow_stalls": {
+    "interval": 44728604,
+    "cpu": 17432847,
+    "memory": 0,
+    "io": 642595
+   },
+   "other_stalls": {
+    "interval": 312247547,
+    "cpu": 109736934,
+    "memory": 0,
+    "io": 6130267
+   }
+  },
+  {
+   "trial_id": 33,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 5,
+   "seconds": null,
+   "jobs": 93,
+   "false_alarms": 0,
+   "total_seconds": 131.0283400826156,
+   "slow_stalls": {
+    "interval": 122195663,
+    "cpu": 57839742,
+    "memory": 0,
+    "io": 1385604
+   },
+   "other_stalls": {
+    "interval": 856532528,
+    "cpu": 346739474,
+    "memory": 0,
+    "io": 12218290
+   }
+  },
+  {
+   "trial_id": 34,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 0,
+   "seconds": null,
+   "jobs": 89,
+   "false_alarms": 0,
+   "total_seconds": 130.3555004997179,
+   "slow_stalls": {
+    "interval": 121700318,
+    "cpu": 19818431,
+    "memory": 0,
+    "io": 38899428
+   },
+   "other_stalls": {
+    "interval": 849737744,
+    "cpu": 342914441,
+    "memory": 0,
+    "io": 11673213
+   }
+  },
+  {
+   "trial_id": 35,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 0,
+   "seconds": null,
+   "jobs": 90,
+   "false_alarms": 0,
+   "total_seconds": 130.31350299995393,
+   "slow_stalls": {
+    "interval": 122805785,
+    "cpu": 37313578,
+    "memory": 0,
+    "io": 6599776
+   },
+   "other_stalls": {
+    "interval": 859247842,
+    "cpu": 291084894,
+    "memory": 0,
+    "io": 16835498
+   }
+  },
+  {
+   "trial_id": 36,
+   "version": "with placement",
+   "fault": "cpu",
+   "machine_id": 0,
+   "seconds": 113.98116650059819,
+   "jobs": 62,
+   "false_alarms": 0,
+   "total_seconds": 124.35488974954933,
+   "slow_stalls": {
+    "interval": 117656924,
+    "cpu": 49358157,
+    "memory": 0,
+    "io": 1728751
+   },
+   "other_stalls": {
+    "interval": 823401896,
+    "cpu": 293739471,
+    "memory": 0,
+    "io": 14758053
+   }
+  },
+  {
+   "trial_id": 37,
+   "version": "watch only",
+   "fault": "cpu",
+   "machine_id": 0,
+   "seconds": 102.64516941551119,
+   "jobs": 63,
+   "false_alarms": 0,
+   "total_seconds": 112.99423716682941,
+   "slow_stalls": {
+    "interval": 104580541,
+    "cpu": 45124758,
+    "memory": 0,
+    "io": 1466895
+   },
+   "other_stalls": {
+    "interval": 728954889,
+    "cpu": 265708534,
+    "memory": 0,
+    "io": 11869770
+   }
+  },
+  {
+   "trial_id": 38,
+   "version": "with placement",
+   "fault": "disk",
+   "machine_id": 1,
+   "seconds": null,
+   "jobs": 86,
+   "false_alarms": 0,
+   "total_seconds": 130.48862379137427,
+   "slow_stalls": {
+    "interval": 122917927,
+    "cpu": 34514362,
+    "memory": 0,
+    "io": 21117440
+   },
+   "other_stalls": {
+    "interval": 860919416,
+    "cpu": 328606311,
+    "memory": 0,
+    "io": 11477596
+   }
+  },
+  {
+   "trial_id": 39,
+   "version": "watch only",
+   "fault": "disk",
+   "machine_id": 1,
+   "seconds": 71.65355245862156,
+   "jobs": 71,
+   "false_alarms": 0,
+   "total_seconds": 82.00956991687417,
+   "slow_stalls": {
+    "interval": 73680583,
+    "cpu": 17110085,
+    "memory": 0,
+    "io": 16042276
+   },
+   "other_stalls": {
+    "interval": 517241783,
+    "cpu": 202367060,
+    "memory": 0,
+    "io": 6074966
+   }
+  }
+ ]
+}

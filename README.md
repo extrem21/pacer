@@ -29,23 +29,20 @@ At a 10% slowdown, placement raised the average queueing time from 0.289 to 0.32
 
 ### On real containers
 
-**Placement showed no clear advantage here.** Eight containers on one laptop ran real CPU and disk work under the same detector and placement code, while cgroup limits slowed one of them by about 25%.
+**This does not yet show whether placement helps.** Eight containers on one laptop ran real CPU and disk work under the same detector and placement code, while cgroup limits slowed one of them by about 25%. The experiment ran twice.
 
-| Fault | Version | Median time to detection | Missed |
+| Fault | Version | Run 1: median time, missed | Run 2: median time, missed |
 |---|---|---|---|
-| CPU | watching only | 38.9 s | 0 of 10 |
-| CPU | with placement | 42.9 s | 2 of 10 |
-| Disk | watching only | 112.4 s | 5 of 10 |
-| Disk | with placement | over 120 s | 6 of 10 |
+| CPU | watching only | 38.9 s, 0 of 10 | 97.6 s, 3 of 10 |
+| CPU | with placement | 42.9 s, 2 of 10 | 88.7 s, 3 of 10 |
+| Disk | watching only | 112.4 s, 5 of 10 | over 120 s, 9 of 10 |
+| Disk | with placement | over 120 s, 6 of 10 | over 120 s, 6 of 10 |
 
-Comparing the 20 faults one by one, placement was faster on 10, slower on 6, and both versions missed 4. Neither version raised a false alarm during the trials.
+Comparing the faults one by one, placement was faster on 19, slower on 10, and level on 11 where both versions missed. That is within what chance could produce.
 
-Two things to know when reading this:
+**In run 2, placement was effectively switched off.** It treats a job type as predictable only if its learned spread is under 10%. On this busy laptop, even jobs that always do the same work varied more than that, and only 4% of them qualified. Suspects ended up with no more steady jobs than they got without placement. The same may have happened in run 1, where placement won 10 of the first 11 comparisons and none of the last 9, but that run's job records were not kept.
 
-- **Detection got worse for both versions as the run went on.** Placement was faster in 10 of the first 11 comparisons and none of the last 9. The cause is not known yet.
-- **Placement had a much higher threshold**, 40.4 against 15.3. Each was set to the highest score a healthy container reached in five minutes. Healthy containers differed by several percent, and placement gathers evidence about harmless differences faster too.
-
-The run does show the whole system working on real workloads, and the C++ agent's readings do point to the cause: disk stalls took 13.8% of the time on containers with a disk fault, against 1.5% on the others. [Full report](results/real.md).
+The runs do show the whole system working on real workloads, and the C++ agent's readings do point to disk faults: disk stalls took 12-14% of the time on containers with a disk fault, against 1.5-1.7% on the others. CPU faults barely stand out. Full reports: [run 1](results/real.md), [run 2](results/real-2.md).
 
 ## Limits
 
