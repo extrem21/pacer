@@ -1,0 +1,30 @@
+{
+  "seeds": [
+    1000,
+    1019
+  ],
+  "target_rate": 10.0,
+  "config": "SimConfig(seed=1, machines=200, days=30, load=0.98, urgent_share=0.05, time_limit_factor=4.0, faulty_machines=4, slowdown=0.1, warmup_days=5, machine_spread=0.0, outlier_share=0.0, outlier_scale=0.46, job_types=(JobType(name='nightly-report', typical_hours=0.7, sigma=0.06, share=0.1), JobType(name='index-build', typical_hours=1.2, sigma=0.06, share=0.05), JobType(name='etl', typical_hours=0.5, sigma=0.2, share=0.25), JobType(name='simulation', typical_hours=1.0, sigma=0.3, share=0.25), JobType(name='training', typical_hours=2.0, sigma=0.35, share=0.2), JobType(name='adhoc', typical_hours=0.8, sigma=0.5, share=0.15)), hardware=(Hardware(name='gen1', factor=1.0, share=0.7), Hardware(name='gen2', factor=1.25, share=0.3)))",
+  "thresholds": {
+    "load 98%, 15% predictable, machines differ by 1%": {
+      "simple threshold": 0.11501639472885786,
+      "watch only": 9.910746678644244,
+      "with placement": 9.94601617916829
+    },
+    "load 98%, 15% predictable, machines differ by 2%": {
+      "simple threshold": 0.12787522268384308,
+      "watch only": 22.01171586856043,
+      "with placement": 24.564113851581038
+    },
+    "load 98%, 15% predictable, 8% outliers": {
+      "simple threshold": 0.14205594429708523,
+      "watch only": 20.644127194946908,
+      "with placement": 20.78217454711232
+    },
+    "load 98%, 15% predictable, machines differ by 2%, 8% outliers": {
+      "simple threshold": 0.15776942622609985,
+      "watch only": 38.178264974673304,
+      "with placement": 48.50112637316254
+    }
+  }
+}

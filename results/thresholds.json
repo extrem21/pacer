@@ -4,7 +4,7 @@
     1019
   ],
   "target_rate": 10.0,
-  "config": "SimConfig(seed=1, machines=200, days=30, load=0.98, urgent_share=0.05, time_limit_factor=4.0, faulty_machines=4, slowdown=0.1, warmup_days=5, job_types=(JobType(name='nightly-report', typical_hours=0.7, sigma=0.06, share=0.1), JobType(name='index-build', typical_hours=1.2, sigma=0.06, share=0.05), JobType(name='etl', typical_hours=0.5, sigma=0.2, share=0.25), JobType(name='simulation', typical_hours=1.0, sigma=0.3, share=0.25), JobType(name='training', typical_hours=2.0, sigma=0.35, share=0.2), JobType(name='adhoc', typical_hours=0.8, sigma=0.5, share=0.15)), hardware=(Hardware(name='gen1', factor=1.0, share=0.7), Hardware(name='gen2', factor=1.25, share=0.3)))",
+  "config": "SimConfig(seed=1, machines=200, days=30, load=0.98, urgent_share=0.05, time_limit_factor=4.0, faulty_machines=4, slowdown=0.1, warmup_days=5, machine_spread=0.0, outlier_share=0.0, outlier_scale=0.46, job_types=(JobType(name='nightly-report', typical_hours=0.7, sigma=0.06, share=0.1), JobType(name='index-build', typical_hours=1.2, sigma=0.06, share=0.05), JobType(name='etl', typical_hours=0.5, sigma=0.2, share=0.25), JobType(name='simulation', typical_hours=1.0, sigma=0.3, share=0.25), JobType(name='training', typical_hours=2.0, sigma=0.35, share=0.2), JobType(name='adhoc', typical_hours=0.8, sigma=0.5, share=0.15)), hardware=(Hardware(name='gen1', factor=1.0, share=0.7), Hardware(name='gen2', factor=1.25, share=0.3)))",
   "thresholds": {
     "load 98%, 15% predictable": {
       "simple threshold": 0.11301815170053157,
