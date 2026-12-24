@@ -1,71 +1,25 @@
 {
-  "config": {
-    "seed": null,
-    "machines": 200,
-    "days": 30,
-    "load": 0.95,
-    "urgent_share": 0.05,
-    "time_limit_factor": 4.0,
-    "faulty_machines": 12,
-    "slowdown": 0.1,
-    "warmup_days": 5,
-    "job_types": [
-      {
-        "name": "nightly-report",
-        "typical_hours": 0.7,
-        "sigma": 0.06,
-        "share": 0.1
-      },
-      {
-        "name": "index-build",
-        "typical_hours": 1.2,
-        "sigma": 0.06,
-        "share": 0.05
-      },
-      {
-        "name": "etl",
-        "typical_hours": 0.5,
-        "sigma": 0.2,
-        "share": 0.25
-      },
-      {
-        "name": "simulation",
-        "typical_hours": 1.0,
-        "sigma": 0.3,
-        "share": 0.25
-      },
-      {
-        "name": "training",
-        "typical_hours": 2.0,
-        "sigma": 0.35,
-        "share": 0.2
-      },
-      {
-        "name": "adhoc",
-        "typical_hours": 0.8,
-        "sigma": 0.5,
-        "share": 0.15
-      }
-    ],
-    "hardware": [
-      {
-        "name": "gen1",
-        "factor": 1.0,
-        "share": 0.7
-      },
-      {
-        "name": "gen2",
-        "factor": 1.25,
-        "share": 0.3
-      }
-    ]
-  },
   "seeds": [
     1000,
     1019
   ],
   "target_rate": 10.0,
-  "simple_jobs": 100,
-  "simple_threshold": 0.10828023020588509,
-  "watch_threshold": 8.193409486418442
+  "config": "SimConfig(seed=1, machines=200, days=30, load=0.98, urgent_share=0.05, time_limit_factor=4.0, faulty_machines=4, slowdown=0.1, warmup_days=5, job_types=(JobType(name='nightly-report', typical_hours=0.7, sigma=0.06, share=0.1), JobType(name='index-build', typical_hours=1.2, sigma=0.06, share=0.05), JobType(name='etl', typical_hours=0.5, sigma=0.2, share=0.25), JobType(name='simulation', typical_hours=1.0, sigma=0.3, share=0.25), JobType(name='training', typical_hours=2.0, sigma=0.35, share=0.2), JobType(name='adhoc', typical_hours=0.8, sigma=0.5, share=0.15)), hardware=(Hardware(name='gen1', factor=1.0, share=0.7), Hardware(name='gen2', factor=1.25, share=0.3)))",
+  "thresholds": {
+    "load 98%, 15% predictable": {
+      "simple threshold": 0.11301815170053157,
+      "watch only": 8.543224558397917,
+      "with placement": 8.68805335596061
+    },
+    "load 98%, 5% predictable": {
+      "simple threshold": 0.12008674634084877,
+      "watch only": 7.851348065481632,
+      "with placement": 7.909537666944449
+    },
+    "load 95%, 15% predictable": {
+      "simple threshold": 0.1104927486360851,
+      "watch only": 8.48732127169601,
+      "with placement": 8.466257106971364
+    }
+  }
 }
