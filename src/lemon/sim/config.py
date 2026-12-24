@@ -40,6 +40,10 @@ class SimConfig:
     faulty_machines: int = 4
     slowdown: float = 0.10
     warmup_days: float = 5  # no fault starts before this
+    # How messy the cluster is. Zero means tidy.
+    machine_spread: float = 0.0  # lasting speed differences between healthy machines
+    outlier_share: float = 0.0  # runs that take far longer for no lasting reason
+    outlier_scale: float = 0.46  # average extra log runtime of those runs
     job_types: tuple[JobType, ...] = JOB_TYPES
     hardware: tuple[Hardware, ...] = HARDWARE
 

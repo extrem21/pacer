@@ -27,29 +27,48 @@ Each cell is a median over 120 faults: 30 seeded runs of 200 machines for 30 day
 
 At a 10% slowdown, placement raised the average queueing time from 0.289 to 0.327 hours. [Full tables](results/compare.md), including costs, false alarms, missed faults, 90th percentiles, lower load and fewer predictable jobs.
 
+### Simulated, on messier clusters
+
+The table above assumes identical healthy machines and well-behaved runtimes. This one adds lasting speed differences between healthy machines, runs that take far longer for no lasting reason, or both. The 2% and 8% sizes come from the job records of the second container run below.
+
+| Cluster | Slowdown | Moving average | Score, watching only | Score with placement | Placement speedup (95% range) |
+|---|---|---|---|---|---|
+| Machines differ by 1% | 10% | 202 h | 67 h | 22 h | 3.0x (2.5-3.6) |
+| Machines differ by 2% | 10% | 300 h | 148 h | 60 h | 2.5x (2.2-3.1) |
+| 8% outliers | 10% | 324 h | 159 h | 50 h | 3.2x (2.8-3.8) |
+| Both 2% and 8% | 5% | not reached | not reached | not reached | |
+| Both 2% and 8% | 10% | not reached | 337 h | 133 h | 2.5x (2.1-3.0) |
+| Both 2% and 8% | 20% | 127 h | 126 h | 56 h | 2.2x (2.0-2.5) |
+
+Placement keeps its lead, but everything gets slower. With both kinds of mess:
+
+- A 10% slowdown takes placement 133 hours to find, against 20 on the tidy cluster, and it misses 8 of 120 faults. Watching alone misses 39.
+- A 5% slowdown is mostly missed by every version.
+- At 20%, the score without placement is no faster than a moving average.
+
+False alarms were 7.8 to 13.7 per 1,000 machines per month, against a target of 10. With both kinds of mess at a 10% slowdown, placement's rate was a little higher than watching alone (13.2 against 11.1). [Full tables](results/messy.md).
+
 ### On real containers
 
-**Placement showed no clear advantage here.** Eight containers on one laptop ran real CPU and disk work under the same detector and placement code, while cgroup limits slowed one of them by about 25%.
+**This does not yet show whether placement helps.** Eight containers on one laptop ran real CPU and disk work under the same detector and placement code, while cgroup limits slowed one of them by about 25%. The experiment ran twice.
 
-| Fault | Version | Median time to detection | Missed |
+| Fault | Version | Run 1: median time, missed | Run 2: median time, missed |
 |---|---|---|---|
-| CPU | watching only | 38.9 s | 0 of 10 |
-| CPU | with placement | 42.9 s | 2 of 10 |
-| Disk | watching only | 112.4 s | 5 of 10 |
-| Disk | with placement | over 120 s | 6 of 10 |
+| CPU | watching only | 38.9 s, 0 of 10 | 97.6 s, 3 of 10 |
+| CPU | with placement | 42.9 s, 2 of 10 | 88.7 s, 3 of 10 |
+| Disk | watching only | 112.4 s, 5 of 10 | over 120 s, 9 of 10 |
+| Disk | with placement | over 120 s, 6 of 10 | over 120 s, 6 of 10 |
 
-Comparing the 20 faults one by one, placement was faster on 10, slower on 6, and both versions missed 4. Neither version raised a false alarm during the trials.
+Comparing the faults one by one, placement was faster on 19, slower on 10, and level on 11 where both versions missed. That is within what chance could produce.
 
-Two things to know when reading this:
+**In run 2, placement was effectively switched off.** It treats a job type as predictable only if its learned spread is under 10%. On this busy laptop, even jobs that always do the same work varied more than that, and only 4% of them qualified. Suspects ended up with no more steady jobs than they got without placement. The same may have happened in run 1, where placement won 10 of the first 11 comparisons and none of the last 9, but that run's job records were not kept.
 
-- **Detection got worse for both versions as the run went on.** Placement was faster in 10 of the first 11 comparisons and none of the last 9. The cause is not known yet.
-- **Placement had a much higher threshold**, 40.4 against 15.3. Each was set to the highest score a healthy container reached in five minutes. Healthy containers differed by several percent, and placement gathers evidence about harmless differences faster too.
-
-The run does show the whole system working on real workloads, and the C++ agent's readings do point to the cause: disk stalls took 13.8% of the time on containers with a disk fault, against 1.5% on the others. [Full report](results/real.md).
+The runs do show the whole system working on real workloads, and the C++ agent's readings do point to disk faults: disk stalls took 12-14% of the time on containers with a disk fault, against 1.5-1.7% on the others. CPU faults barely stand out. Full reports: [run 1](results/real.md), [run 2](results/real-2.md).
 
 ## Limits
 
-- The simulated runtimes are log-normal, which suits the detector. Real ones have more extreme outliers.
+- The main simulated runtimes are log-normal, which suits the detector. The messier clusters are a harder test, but their noise was measured on one overloaded laptop, not a real cluster.
+- Placement only uses job types that vary by less than 10%. On a noisy cluster few qualify, and it does little.
 - A simulated fault slows every job type equally. A failing disk would not.
 - Comparing machines with each other fails if many slow down at once. A cap on quarantine limits the damage and raises an alert.
 - Gradual faults and very small slowdowns are the hardest to find.
@@ -79,7 +98,8 @@ The detector and placement never see the simulator's hidden truth, and a test en
 You need [uv](https://docs.astral.sh/uv/). It installs the right Python and packages.
 
 ```bash
-make reproduce   # every simulated number and the chart above, about 25 minutes
+make reproduce   # the main simulated results and the chart, about 25 minutes
+make messy       # the messier clusters, about 25 minutes
 make sim         # one simulated run, a few seconds
 make test        # style, types and tests
 make real        # the container run: needs Docker, takes about an hour

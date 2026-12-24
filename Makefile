@@ -1,4 +1,4 @@
-.PHONY: test lint types unit fleet sim calibrate compare chart reproduce agent real
+.PHONY: test lint types unit fleet sim calibrate compare messy chart reproduce agent real
 
 # These checks are independent: `make -j4 test` runs them side by side.
 test: lint types unit fleet
@@ -27,6 +27,10 @@ calibrate:
 
 compare:
 	uv run python -m lemon.eval.compare
+
+# The comparison again, with uneven machines and outliers. Takes about 25 minutes.
+messy:
+	uv run python -m lemon.eval.messy
 
 chart:
 	uv run python -m lemon.eval.chart

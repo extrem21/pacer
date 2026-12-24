@@ -28,11 +28,37 @@ def make_machines(config: SimConfig) -> list[Machine]:
     return [Machine(i, name) for i, name in enumerate(names)]
 
 
+def make_speeds(
+    config: SimConfig, machines: list[Machine], speeds: np.random.Generator
+) -> dict[int, float]:
+    """Runtime on each healthy machine, relative to others with the same hardware."""
+    luck = speeds.standard_normal(len(machines))
+    return {
+        m.id: math.exp(config.machine_spread * float(z))
+        for m, z in zip(machines, luck, strict=True)
+    }
+
+
+def add_outliers(
+    config: SimConfig, jobs: list[SimJob], outliers: np.random.Generator
+) -> list[SimJob]:
+    """Make a random share of runs much longer, whichever machine they land on."""
+    chosen = outliers.random(len(jobs)) < config.outlier_share
+    extra = outliers.exponential(config.outlier_scale, len(jobs))
+    return [
+        SimJob(j.job, j.true_hours * math.exp(float(e))) if hit else j
+        for j, hit, e in zip(jobs, chosen, extra, strict=True)
+    ]
+
+
 def arrivals_per_hour(config: SimConfig, machines: list[Machine]) -> float:
     factor = {h.name: h.factor for h in config.hardware}
     capacity = sum(1 / factor[m.hardware] for m in machines)  # reference hours of work per hour
     # The mean of a log-normal is its median times exp(sigma^2 / 2).
     mean_hours = sum(t.share * t.typical_hours * math.exp(t.sigma**2 / 2) for t in config.job_types)
+    # An exponential extra log runtime with mean s multiplies the average runtime by 1 / (1 - s).
+    # Ignoring the time limit here makes the true load slightly lower than asked for.
+    mean_hours *= 1 + config.outlier_share * (1 / (1 - config.outlier_scale) - 1)
     return config.load * capacity / mean_hours
 
 

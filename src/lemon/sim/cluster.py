@@ -2,6 +2,7 @@
 
 import heapq
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -39,8 +40,11 @@ def run_cluster(
     jobs: list[SimJob],
     faults: list[Fault],
     brain: Brain,
+    speeds: Mapping[int, float] | None = None,
 ) -> RunStats:
     """Run until the configured time, reporting each run as it ends.
+
+    `speeds` holds hidden runtime factors for individual machines, 1 if left out.
 
     Jobs still running or waiting at that point are never reported.
     """
@@ -93,6 +97,8 @@ def run_cluster(
             machine = idle.pop(placement.machine_id)
             job = (urgent if placement.job_id in urgent else normal).pop(placement.job_id)
             hours = true_hours[job.id] * hardware_factor[machine.hardware]
+            if speeds is not None:
+                hours *= speeds[machine.id]
             if machine.id in fault_on:
                 # Fixed at the start, so a fault that begins mid-job affects the next one.
                 hours *= fault_on[machine.id].factor_at(now)
