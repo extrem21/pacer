@@ -7,6 +7,7 @@ stands for one hour in the simulator.
 
 import argparse
 import json
+import math
 import platform
 import statistics
 import subprocess
@@ -39,6 +40,7 @@ URGENT_SHARE = 0.05
 DETECTOR = DetectorConfig(slowdown=0.20)
 QUARANTINE = QuarantineConfig(hours=20 / 3600)
 RESULTS = Path("results")
+EVIDENCE_COLUMNS = "phase,trial_id,job_type,machine_id,started,ended,slowed,x,sigma,score"
 
 
 @dataclass(frozen=True)
@@ -89,6 +91,7 @@ class Experiment:
         self.trials: list[Trial] = []
         self.thresholds: dict[str, float] = {}
         self.rows: list[str] = []  # job records, ready for the database
+        self.evidence = [EVIDENCE_COLUMNS]  # every job of the session, for later study
 
     def calibrate(self, version: str, seed: int, seconds: float) -> None:
         """Set a threshold just above anything a healthy machine reaches."""
@@ -166,17 +169,24 @@ class Experiment:
                 self.rows.append(
                     f"{trial_id},{job.id},{job.job_type},{done.machine_id},{started},{ended}"
                 )
+                record = JobRecord(
+                    job_id=job.id,
+                    job_type=job.job_type,
+                    machine_id=done.machine_id,
+                    hardware="container",
+                    started_at=started / 3600,
+                    ended_at=ended / 3600,
+                    outcome=Outcome.FINISHED,
+                )
+                usual = self.baseline.normal(job.job_type, "container", excluding=done.machine_id)
+                x = "" if usual is None else math.log(record.duration) - usual.log_runtime
                 flags = len(brain.flags)
-                hold = brain.job_ended(
-                    JobRecord(
-                        job_id=job.id,
-                        job_type=job.job_type,
-                        machine_id=done.machine_id,
-                        hardware="container",
-                        started_at=started / 3600,
-                        ended_at=ended / 3600,
-                        outcome=Outcome.FINISHED,
-                    )
+                hold = brain.job_ended(record)
+                slowed = injected_at is not None and done.machine_id == slow
+                self.evidence.append(
+                    f"{version},{trial_id},{job.job_type},{done.machine_id},{begin + started},"
+                    f"{begin + ended},{int(slowed)},{x},{usual.sigma if usual else ''},"
+                    f"{detector.score(done.machine_id)}"
                 )
                 highest = max(highest, detector.score(done.machine_id))
                 if injected_at is not None and done.machine_id == slow:
@@ -304,6 +314,7 @@ def main() -> None:
         "--healthy", type=float, default=300, help="calibration seconds per version"
     )
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--name", default="real", help="what to call the result files")
     args = parser.parse_args()
     print(f"config  {args}, {DETECTOR}")
 
@@ -326,17 +337,19 @@ def main() -> None:
                 seed = args.seed + 100 + 10 * repeat + kind
                 experiment.run(version, fault, slow, seed=seed, seconds=LIMIT)
 
+    RESULTS.mkdir(exist_ok=True)
+    # Saved first and as a file, because the database goes away with the containers.
+    (RESULTS / f"{args.name}_evidence.csv").write_text("\n".join(experiment.evidence) + "\n")
     records = save_to_database(experiment)
     text = report(experiment, records, args)
-    RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "real.md").write_text(text)
+    (RESULTS / f"{args.name}.md").write_text(text)
     saved = {
         "args": vars(args),
         "detector": asdict(DETECTOR),
         "thresholds": experiment.thresholds,
         "trials": [asdict(t) for t in experiment.trials],
     }
-    (RESULTS / "real.json").write_text(json.dumps(saved, indent=1) + "\n")
+    (RESULTS / f"{args.name}.json").write_text(json.dumps(saved, indent=1) + "\n")
     print(text)
 
 
