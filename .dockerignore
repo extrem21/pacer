@@ -1,0 +1,4 @@
+*
+!agent
+!real/worker.cpp
+!real/machine.sh

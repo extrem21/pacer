@@ -1,0 +1,46 @@
+# The machines, a database for job records, and a helper that injects faults.
+name: pacer
+
+services:
+  machine:
+    image: pacer-machine
+    build:
+      context: ..
+      dockerfile: real/Dockerfile
+    deploy:
+      replicas: 8
+    # Half a core each, so eight machines fit on four cores. The short period spreads
+    # the pauses evenly instead of stopping a job for 50 ms at a time.
+    cpu_period: 10000
+    cpu_quota: 5000
+    mem_limit: 64m
+    environment:
+      SCHEDULER_HOST: host.docker.internal
+      WORKER_PORT: ${WORKER_PORT:-7401}
+      AGENT_PORT: ${AGENT_PORT:-7402}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  # Sees every container's limits through the host's cgroup tree, so it can slow one
+  # machine down without that machine knowing. It needs full privileges for this.
+  injector:
+    image: pacer-machine
+    privileged: true
+    cgroup: host
+    network_mode: none
+    init: true
+    command: ["sleep", "infinity"]
+    depends_on: [machine]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pacer
+      POSTGRES_DB: pacer
+      # Reachable only from inside this container: no port is published.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    network_mode: none
+    volumes: ["./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pacer"]
+      interval: 1s
+      retries: 60

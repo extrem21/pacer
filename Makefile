@@ -1,4 +1,4 @@
-.PHONY: test lint types unit fleet sim calibrate compare
+.PHONY: test lint types unit fleet sim calibrate compare agent real
 
 # These checks are independent: `make -j4 test` runs them side by side.
 test: lint types unit fleet
@@ -27,3 +27,13 @@ calibrate:
 
 compare:
 	uv run python -m lemon.eval.compare
+
+# Builds the C++ agent and worker in a container, and runs their tests there.
+agent:
+	docker build -t pacer-machine -f real/Dockerfile .
+
+# Needs Docker. Pass options with ARGS, for example: make real ARGS="--repeats 2"
+real: agent
+	docker compose -f real/compose.yaml up -d --wait
+	uv run python -m real.run $(ARGS); status=$$?; \
+	docker compose -f real/compose.yaml down -v; exit $$status
