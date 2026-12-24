@@ -1,7 +1,7 @@
-.PHONY: test lint types unit sim
+.PHONY: test lint types unit fleet sim
 
-# The three checks are independent: `make -j3 test` runs them side by side.
-test: lint types unit
+# These checks are independent: `make -j4 test` runs them side by side.
+test: lint types unit fleet
 
 lint:
 	uv run ruff check .
@@ -11,7 +11,11 @@ types:
 	uv run pyright
 
 unit:
-	uv run pytest -q
+	uv run pytest -q --ignore=tests/test_fleet_wide.py
+
+# Slower: simulates whole fleets.
+fleet:
+	uv run pytest -q tests/test_fleet_wide.py
 
 # Pass options with ARGS, for example: make sim ARGS="--seed 2 --slowdown 0.1"
 sim:
