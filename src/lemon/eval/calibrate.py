@@ -5,10 +5,9 @@ Uses calibration seeds only. The results are reported on different seeds.
 
 import json
 import math
-from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
-from itertools import product
+from itertools import pairwise, product
 from pathlib import Path
 
 from lemon.eval.live import RunResult, run_live
@@ -20,10 +19,11 @@ CALIBRATION_SEEDS = range(1000, 1020)
 TARGET_RATE = 10.0  # false alarms per 1,000 machines per month
 WORKERS = 6
 OUTPUT = Path("results/thresholds.json")
-GRIDS = {
-    Version.SIMPLE: (0.09, 0.11, 0.13),
-    Version.WATCH: (7.0, 9.0, 11.0),
-    Version.PLACEMENT: (8.0, 10.0, 12.0),
+# The first two thresholds to try. The search steps outwards from them by their gap.
+START = {
+    Version.SIMPLE: (0.11, 0.12),
+    Version.WATCH: (8.0, 9.0),
+    Version.PLACEMENT: (8.0, 9.0),
 }
 
 
@@ -46,19 +46,30 @@ class Setting:
 SETTINGS = (Setting(0.98, 0.15), Setting(0.98, 0.05), Setting(0.95, 0.15))
 
 
-def threshold_for_rate(grid: Sequence[float], rates: Sequence[float], target: float) -> float:
-    """Where the false-alarm rate falls to the target, between two grid points.
+def next_threshold(rates: dict[float, float], target: float) -> float | None:
+    """Where to try next, or None once two thresholds surround the target rate."""
+    tried = sorted(rates)
+    step = tried[1] - tried[0]
+    if rates[tried[0]] < target:
+        return round(tried[0] - step, 6)
+    if rates[tried[-1]] > target:
+        return round(tried[-1] + step, 6)
+    return None
+
+
+def threshold_for_rate(rates: dict[float, float], target: float) -> float:
+    """Where the false-alarm rate falls to the target, between two tried thresholds.
 
     Rates fall roughly exponentially as thresholds rise, so interpolate their logs.
     """
-    for i in range(len(grid) - 1, 0, -1):
-        low, high = rates[i - 1], rates[i]
+    tried = sorted(rates)
+    for left, right in reversed(list(pairwise(tried))):
+        low, high = rates[left], rates[right]
         if low >= target >= high:
             if high <= 0 or low == high:
-                return grid[i]
-            part = math.log(low / target) / math.log(low / high)
-            return grid[i - 1] + part * (grid[i] - grid[i - 1])
-    raise ValueError(f"target rate {target} is outside the grid: rates {list(rates)}")
+                return right
+            return left + (right - left) * math.log(low / target) / math.log(low / high)
+    raise ValueError(f"target rate {target} is not surrounded by {rates}")
 
 
 def _run(task: tuple[Setting, Version, float, int]) -> RunResult:
@@ -67,27 +78,29 @@ def _run(task: tuple[Setting, Version, float, int]) -> RunResult:
 
 
 def main() -> None:
-    points = [(s, v, t) for s, v in product(SETTINGS, Version) for t in GRIDS[v]]
-    tasks = [(s, v, t, seed) for s, v, t in points for seed in CALIBRATION_SEEDS]
+    searches = list(product(SETTINGS, Version))
+    rates: dict[tuple[Setting, Version], dict[float, float]] = {s: {} for s in searches}
+    todo = [(s, v, t) for s, v in searches for t in START[v]]
     with ProcessPoolExecutor(WORKERS) as executor:
-        results = dict(zip(tasks, executor.map(_run, tasks), strict=True))
+        while todo:
+            tasks = [(*point, seed) for point in todo for seed in CALIBRATION_SEEDS]
+            results = list(executor.map(_run, tasks))
+            n = len(CALIBRATION_SEEDS)
+            for i, (setting, version, t) in enumerate(todo):
+                score = pool([r.score for r in results[i * n : (i + 1) * n]])
+                rates[setting, version][t] = score.false_alarms_per_1000_machine_months
+            following = [(s, v, next_threshold(rates[s, v], TARGET_RATE)) for s, v in searches]
+            todo = [(s, v, t) for s, v, t in following if t is not None]
 
     print(f"config  {SimConfig()}")
     print(f"seeds   {CALIBRATION_SEEDS.start}-{CALIBRATION_SEEDS.stop - 1}")
     print(f"target  {TARGET_RATE} false alarms per 1,000 machine-months")
-    thresholds: dict[str, dict[str, float]] = {}
-    for setting in SETTINGS:
-        print(setting.key)
-        thresholds[setting.key] = {}
-        for version in Version:
-            rates: list[float] = []
-            for t in GRIDS[version]:
-                score = pool([results[setting, version, t, s].score for s in CALIBRATION_SEEDS])
-                rates.append(score.false_alarms_per_1000_machine_months)
-            found = threshold_for_rate(GRIDS[version], rates, TARGET_RATE)
-            thresholds[setting.key][version.value] = found
-            tried = ", ".join(f"{t}: {r:.1f}" for t, r in zip(GRIDS[version], rates, strict=True))
-            print(f"  {version.value:16} threshold {found:.4f}  (rates {tried})")
+    thresholds: dict[str, dict[str, float]] = {s.key: {} for s in SETTINGS}
+    for (setting, version), found_rates in rates.items():
+        found = threshold_for_rate(found_rates, TARGET_RATE)
+        thresholds[setting.key][version.value] = found
+        tried = ", ".join(f"{t}: {r:.1f}" for t, r in sorted(found_rates.items()))
+        print(f"{setting.key}, {version.value:16} threshold {found:.4f}  (rates {tried})")
 
     OUTPUT.parent.mkdir(exist_ok=True)
     saved = {
