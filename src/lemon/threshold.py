@@ -12,6 +12,7 @@ class ThresholdDetector:
         self._jobs = jobs
         self._limit = limit
         self._recent: dict[int, deque[float]] = {}
+        self._totals: dict[int, float] = {}  # running sums, so long averages stay cheap
 
     def observe(self, record: JobRecord) -> bool:
         """Take in one finished run. True means its machine has just been flagged."""
@@ -19,10 +20,16 @@ class ThresholdDetector:
         self._baseline.add(record)
         if x is None:
             return False
-        recent = self._recent.setdefault(record.machine_id, deque(maxlen=self._jobs))
+        machine = record.machine_id
+        recent = self._recent.setdefault(machine, deque())
+        total = self._totals.get(machine, 0.0) + x
         recent.append(x)
-        if len(recent) < self._jobs or sum(recent) / self._jobs <= self._limit:
+        if len(recent) > self._jobs:
+            total -= recent.popleft()
+        self._totals[machine] = total
+        if len(recent) < self._jobs or total / self._jobs <= self._limit:
             return False
         # Start afresh, so one slow spell is not reported again on every job.
         recent.clear()
+        self._totals[machine] = 0.0
         return True

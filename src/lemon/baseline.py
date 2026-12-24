@@ -40,6 +40,15 @@ class _Window:
         return self.log_durations[slots[self.machines[slots] != excluding]]
 
 
+def _median(values: NDArray[np.float64]) -> float:
+    """The same answer as np.median, without its overhead on short arrays."""
+    middle = len(values) // 2
+    if len(values) % 2:
+        return float(np.partition(values, middle)[middle])
+    ordered = np.partition(values, (middle - 1, middle))
+    return float(ordered[middle - 1] + ordered[middle]) / 2
+
+
 class Baseline:
     def __init__(self, window: int = 500, recent: int = 30) -> None:
         self._size = window  # runs used to learn the spread
@@ -65,7 +74,7 @@ class Baseline:
             return None
         # The median absolute deviation ignores outliers. The constant scales it to
         # match the standard deviation of a normal distribution.
-        sigma = 1.4826 * float(np.median(np.abs(others - np.median(others))))
+        sigma = 1.4826 * _median(np.abs(others - _median(others)))
         # A release can slow a job type everywhere, and only a short window catches
         # up before healthy machines are blamed.
         recent = np.sort(others[: self._recent])
@@ -74,7 +83,7 @@ class Baseline:
         # normal distribution that range spans 2.563 standard deviations.
         tail = len(recent) // 10
         recent_sigma = float(recent[-1 - tail] - recent[tail]) / 2.563
-        return Normal(float(np.median(recent)), max(sigma, recent_sigma))
+        return Normal(_median(recent), max(sigma, recent_sigma))
 
     def deviation(self, record: JobRecord) -> float | None:
         """How much slower than normal a run was, on a log scale. Healthy averages 0.
