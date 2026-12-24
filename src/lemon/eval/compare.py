@@ -53,12 +53,15 @@ def show(hours: float | None) -> str:
     return "not reached" if hours is None or hours == float("inf") else f"{hours:.0f} h"
 
 
-def main() -> None:
+def compare(
+    title: str, cases: Sequence[tuple[Setting, float]], thresholds: Path, table: Path
+) -> None:
+    """Run every version on every case and write the tables."""
     assert not set(CALIBRATION_SEEDS) & set(EVALUATION_SEEDS)
-    saved = json.loads(OUTPUT.read_text())
+    saved = json.loads(thresholds.read_text())
     tasks = [
         (setting, slowdown, version, saved["thresholds"][setting.key][version.value], seed)
-        for setting, slowdown in CASES
+        for setting, slowdown in cases
         for version in Version
         for seed in EVALUATION_SEEDS
     ]
@@ -69,7 +72,7 @@ def main() -> None:
     config = SimConfig()
 
     lines = [
-        "# Simulated comparison",
+        f"# {title}",
         "",
         f"- Seeds {EVALUATION_SEEDS.start}-{EVALUATION_SEEDS.stop - 1}, {n} runs per row. "
         f"Thresholds were set on seeds {saved['seeds'][0]}-{saved['seeds'][1]}, aiming for "
@@ -98,7 +101,7 @@ def main() -> None:
         "| Suspects with no predictable job |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
-    for c, (setting, slowdown) in enumerate(CASES):
+    for c, (setting, slowdown) in enumerate(cases):
         by_version = dict(zip(Version, groups[c * len(Version) :], strict=False))
         watch, placed = by_version[Version.WATCH], by_version[Version.PLACEMENT]
         for version, runs in by_version.items():
@@ -127,7 +130,11 @@ def main() -> None:
             )
     text = "\n".join(lines + detection + cost) + "\n"
     print(text, end="")
-    TABLE.write_text(text)
+    table.write_text(text)
+
+
+def main() -> None:
+    compare("Simulated comparison", CASES, OUTPUT, TABLE)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ from lemon.sim.cluster import run_cluster
 from lemon.sim.config import SimConfig
 from lemon.sim.faults import make_faults
 from lemon.sim.random_streams import make_streams
-from lemon.sim.workload import make_machines, make_workload
+from lemon.sim.workload import add_outliers, make_machines, make_speeds, make_workload
 
 
 @dataclass(frozen=True)
@@ -32,9 +32,11 @@ def run_live(config: SimConfig, version: Version, threshold: float) -> RunResult
     streams = make_streams(config.seed)
     machines = make_machines(config)
     jobs = make_workload(config, machines, streams.workload, streams.noise)
+    jobs = add_outliers(config, jobs, streams.outliers)
+    speeds = make_speeds(config, machines, streams.speeds)
     faults = make_faults(config, streams.faults)
     built = build(version, threshold, config.machines)
-    stats = run_cluster(config, machines, jobs, faults, built.controller)
+    stats = run_cluster(config, machines, jobs, faults, built.controller, speeds)
     alarms = [Alarm(machine_id, time) for machine_id, time in built.controller.flags]
 
     def wait(waits: list[float], q: float) -> float:

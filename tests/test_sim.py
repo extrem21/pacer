@@ -1,3 +1,4 @@
+import math
 import statistics
 from dataclasses import replace
 
@@ -12,7 +13,7 @@ from lemon.sim.cluster import RunStats, run_cluster
 from lemon.sim.config import SimConfig
 from lemon.sim.faults import Fault, FaultKind, make_faults
 from lemon.sim.random_streams import make_streams
-from lemon.sim.workload import SimJob, make_machines, make_workload
+from lemon.sim.workload import SimJob, add_outliers, make_machines, make_speeds, make_workload
 
 SMALL = SimConfig(machines=40, days=15, faulty_machines=3)
 GEN1 = Machine(0, "gen1")
@@ -78,6 +79,37 @@ def test_healthy_deviations_average_zero_on_each_hardware() -> None:
     for deviations in seen.values():
         assert len(deviations) > 5000
         assert statistics.mean(deviations) == pytest.approx(0, abs=0.015)
+
+
+def test_a_tidy_cluster_has_equal_machines_and_no_outliers() -> None:
+    streams = make_streams(1)
+    machines = make_machines(SMALL)
+    jobs = make_workload(SMALL, machines, streams.workload, streams.noise)
+    assert add_outliers(SMALL, jobs, streams.outliers) == jobs
+    assert set(make_speeds(SMALL, machines, streams.speeds).values()) == {1.0}
+
+
+def test_a_messy_cluster_has_the_differences_and_outliers_asked_for() -> None:
+    config = SimConfig(machines=2000, days=2, machine_spread=0.02, outlier_share=0.08)
+    streams = make_streams(1)
+    machines = make_machines(config)
+    speeds = make_speeds(config, machines, streams.speeds)
+    logs = [math.log(factor) for factor in speeds.values()]
+    assert statistics.mean(logs) == pytest.approx(0, abs=0.002)
+    assert statistics.stdev(logs) == pytest.approx(0.02, rel=0.1)
+
+    jobs = make_workload(config, machines, streams.workload, streams.noise)
+    messy = add_outliers(config, jobs, streams.outliers)
+    extra = [math.log(b.true_hours / a.true_hours) for a, b in zip(jobs, messy, strict=True)]
+    hit = [e for e in extra if e > 0]
+    assert len(hit) / len(jobs) == pytest.approx(0.08, rel=0.1)
+    assert statistics.mean(hit) == pytest.approx(config.outlier_scale, rel=0.1)
+
+
+def test_a_naturally_slow_machine_takes_longer() -> None:
+    watcher = Watcher()
+    run_cluster(SMALL, [GEN1], [job(0, 0, 2)], [], watcher, speeds={0: 1.5})
+    assert watcher.records[0].duration == 3
 
 
 def test_urgent_jobs_go_first_then_oldest() -> None:
