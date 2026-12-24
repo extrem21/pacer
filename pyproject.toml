@@ -1,0 +1,28 @@
+[project]
+name = "lemon"
+version = "0.1.0"
+description = "A job scheduler that finds slow machines by choosing which jobs to send them"
+requires-python = "==3.12.*"
+dependencies = ["numpy>=2.0"]
+
+[dependency-groups]
+dev = ["pyright", "pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
