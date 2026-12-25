@@ -28,9 +28,11 @@ class Built:
     swap: SwapPlacement | None
 
 
-def build(version: Version, threshold: float, machines: int) -> Built:
+def build(
+    version: Version, threshold: float, machines: int, baseline: Baseline | None = None
+) -> Built:
     """Everything but the detector and the placement policy is the same for all."""
-    baseline = Baseline()
+    baseline = baseline or Baseline()
     config = SwapConfig()
     if version is Version.SIMPLE:
         detector = ThresholdDetector(baseline, SIMPLE_JOBS, threshold)
