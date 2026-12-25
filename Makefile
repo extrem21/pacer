@@ -28,7 +28,7 @@ calibrate:
 compare:
 	uv run python -m lemon.eval.compare
 
-# The comparison again, with uneven machines and outliers. Takes about 25 minutes.
+# The comparison again, with uneven machines and outliers. Takes about 35 minutes.
 messy:
 	uv run python -m lemon.eval.messy
 
@@ -43,7 +43,7 @@ noise:
 chart:
 	uv run python -m lemon.eval.chart
 
-# Every simulated number and the main chart, from scratch. Takes about 25 minutes.
+# Every simulated number and the main chart, from scratch. Takes about 20 minutes.
 reproduce:
 	$(MAKE) calibrate
 	$(MAKE) compare

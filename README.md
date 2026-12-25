@@ -58,8 +58,8 @@ You need [uv](https://docs.astral.sh/uv/), and Docker for `make real`.
 ```bash
 make sim         # one simulated run, a few seconds
 make -j4 test    # lint, types and tests, under a minute
-make reproduce   # the tidy table and the chart, about 25 minutes
-make messy       # the messy table, about 25 minutes
+make reproduce   # the tidy table and the chart, about 20 minutes
+make messy       # the messy table, about 35 minutes
 make release     # the software release test, about 90 seconds
 make real ARGS="--name mine"   # the container experiment, about 90 minutes
 ```
