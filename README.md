@@ -1,119 +1,77 @@
 # Pacer
 
-A job scheduler that finds slow machines sooner by choosing which jobs to send them.
+Pacer is a job scheduler that detects cluster machines running 5-20% slower than their peers while still passing as healthy. It gives suspect machines predictable jobs from the queue, because a slow run of those is easy to recognise.
 
-Some machines in a cluster don't crash. They just run 5-20% slow, and every job that lands on them pays for it. They are hard to spot, because most jobs vary a lot between runs anyway. But some jobs are very predictable, and a slow run of a predictable job is strong evidence.
-
-Pacer does two things with that:
-
-1. It keeps a **suspicion score** for each machine, in which predictable jobs count for more.
-2. When a machine looks suspicious, it gives that machine **predictable jobs that were already waiting in the queue**. No extra test jobs are created.
+In simulations of 200 machines, it found machines running 10% slow in a median of 20 hours, against 52 hours for the same detector without the job steering, at the same false-alarm target.
 
 ![Median detection time for three versions at three slowdown sizes](results/detection.png)
 
+## How it works
+
+Take one `nightly-report` job. It waits in a shared queue until a machine frees up and takes it. When it finishes, Pacer compares its runtime with the median of the last 30 `nightly-report` runs on other machines with the same hardware. The machine's own runs are left out so that a slow machine can't shift its own baseline.
+
+The result goes into that machine's score, a running total that rises after slow runs, falls after normal ones and never drops below zero. This is called a CUSUM ([`detector.py`](src/lemon/detector.py)). Each run is weighted by how predictable its job type is. In the simulator, `nightly-report` runtimes have a 6% spread and `simulation` jobs have 30%, so one `nightly-report` run carries about 25 times as much evidence.
+
+Once a score passes 1.0, the machine is a suspect. The next time it is free, it gets the most predictable of the 100 oldest waiting jobs instead of the oldest ([`placement.py`](src/lemon/placement.py)). Urgent jobs are only placed on machines that aren't suspects.
+
+If the score passes a second, higher threshold, the machine leaves service for 48 hours, then has to finish at least 10 predictable jobs before it gets normal work. At most 2% of machines can be out at once. Past that limit Pacer raises an alert and leaves the rest in service.
+
 ## Results
 
-### Simulated
+These are all simulated. Three versions faced the same jobs and faults: a moving average over each machine's last 100 jobs, the score alone, and the score with placement. Thresholds were set on separate seeds, aiming for 10 false alarms per 1,000 machines per month.
 
-At a 10% slowdown, placement found slow machines in a median of 20 hours, against 52 hours for the same detector without it: 2.7 times faster (95% range 2.1-3.4).
+Times are medians from fault to detection over 120 faults, and "not reached" means fewer than half were found. The first table is a tidy cluster with identical healthy machines and log-normal runtimes:
 
-| Slowdown | Moving average | Score, watching only | Score with placement | Placement speedup (95% range) |
+| Slowdown | Moving average | Score alone | Score with placement | Placement speedup (95% range) |
 |---|---|---|---|---|
 | 5% | not reached | 248 h | 138 h | 1.8x (1.3-2.4) |
 | 10% | 203 h | 52 h | 20 h | 2.7x (2.1-3.4) |
 | 20% | 102 h | 25 h | 11 h | 2.4x (1.8-2.8) |
 
-Each cell is a median over 120 faults: 30 seeded runs of 200 machines for 30 days, at 98% load with 15% predictable jobs. "Not reached" means fewer than half the faults were found. Thresholds were set on separate seeds, aiming for 10 false alarms per 1,000 machines per month. The rates measured here were 5.9 to 10.8.
+The second adds lasting speed differences between healthy machines, a long tail on 8% of runs, or both:
 
-At a 10% slowdown, placement raised the average queueing time from 0.289 to 0.327 hours. [Full tables](results/compare.md), including costs, false alarms, missed faults, 90th percentiles, lower load and fewer predictable jobs.
-
-### Simulated, on messier clusters
-
-The table above assumes identical healthy machines and well-behaved runtimes. This one adds lasting speed differences between healthy machines, runs that take far longer for no lasting reason, or both. The 2% and 8% sizes come from the job records of the second container run below.
-
-| Cluster | Slowdown | Moving average | Score, watching only | Score with placement | Placement speedup (95% range) |
+| Cluster | Slowdown | Moving average | Score alone | Score with placement | Placement speedup (95% range) |
 |---|---|---|---|---|---|
 | Machines differ by 1% | 10% | 202 h | 67 h | 22 h | 3.0x (2.5-3.6) |
 | Machines differ by 2% | 10% | 300 h | 148 h | 60 h | 2.5x (2.2-3.1) |
-| 8% outliers | 10% | 324 h | 159 h | 50 h | 3.2x (2.8-3.8) |
-| Both 2% and 8% | 5% | not reached | not reached | not reached | |
-| Both 2% and 8% | 10% | not reached | 337 h | 133 h | 2.5x (2.1-3.0) |
-| Both 2% and 8% | 20% | 127 h | 126 h | 56 h | 2.2x (2.0-2.5) |
+| 8% long tail | 10% | 324 h | 159 h | 50 h | 3.2x (2.8-3.8) |
+| 2% and long tail | 5% | not reached | not reached | not reached | |
+| 2% and long tail | 10% | not reached | 337 h | 133 h | 2.5x (2.1-3.0) |
+| 2% and long tail | 20% | 127 h | 126 h | 56 h | 2.2x (2.0-2.5) |
 
-Placement keeps its lead, but everything gets slower. With both kinds of mess:
+With both, placement misses 8 of 120 faults at a 10% slowdown and 85 at 5%. At 20%, the score alone only ties the moving average.
 
-- A 10% slowdown takes placement 133 hours to find, against 20 on the tidy cluster, and it misses 8 of 120 faults. Watching alone misses 39.
-- A 5% slowdown is mostly missed by every version.
-- At 20%, the score without placement is no faster than a moving average.
+False alarms on the test seeds ran from 5.9 to 13.8 per 1,000 machines per month. Placement also raised the mean queue wait, from 0.289 to 0.327 hours on the tidy cluster at 10%. Full tables: [`compare.md`](results/compare.md) and [`messy.md`](results/messy.md).
 
-False alarms were 7.8 to 13.7 per 1,000 machines per month, against a target of 10. With both kinds of mess at a 10% slowdown, placement's rate was a little higher than watching alone (13.2 against 11.1). [Full tables](results/messy.md).
+## What didn't work
 
-### On real containers
+The container runs were inconclusive. They used the same detector and placement code on eight Docker containers, with one slowed at a time by cgroup limits. Over two runs of 20 faults, placement was faster on 19, slower on 10, and both versions missed the other 11, a split that chance could produce.
 
-**This does not yet show whether placement helps.** Eight containers on one laptop ran real CPU and disk work under the same detector and placement code, while cgroup limits slowed one of them by about 25%. The experiment ran twice.
+Placement barely triggered in run 2 because of a cutoff I set too strictly: a job type counts as predictable only if its runtimes vary by less than 10%. The steady jobs vary by 6% in the simulator. On a laptop short of memory they typically varied by 17-21%, so only 4% of their runs qualified and suspects got almost the same mix of jobs with placement on or off. The cutoff is still in the code. Run 1 may have had the same problem, but I didn't keep its job records. Reports: [run 1](results/real.md), [run 2](results/real-2.md), [run 2's noise](results/real-2_noise.md).
 
-| Fault | Version | Run 1: median time, missed | Run 2: median time, missed |
-|---|---|---|---|
-| CPU | watching only | 38.9 s, 0 of 10 | 97.6 s, 3 of 10 |
-| CPU | with placement | 42.9 s, 2 of 10 | 88.7 s, 3 of 10 |
-| Disk | watching only | 112.4 s, 5 of 10 | over 120 s, 9 of 10 |
-| Disk | with placement | over 120 s, 6 of 10 | over 120 s, 6 of 10 |
-
-Comparing the faults one by one, placement was faster on 19, slower on 10, and level on 11 where both versions missed. That is within what chance could produce.
-
-**In run 2, placement was effectively switched off.** It treats a job type as predictable only if its learned spread is under 10%. On this busy laptop, even jobs that always do the same work varied more than that, and only 4% of them qualified. Suspects ended up with no more steady jobs than they got without placement. The same may have happened in run 1, where placement won 10 of the first 11 comparisons and none of the last 9, but that run's job records were not kept.
-
-The runs do show the whole system working on real workloads, and the C++ agent's readings do point to disk faults: disk stalls took 12-14% of the time on containers with a disk fault, against 1.5-1.7% on the others. CPU faults barely stand out. Full reports: [run 1](results/real.md), [run 2](results/real-2.md).
-
-## Limits
-
-- The main simulated runtimes are log-normal, which suits the detector. The messier clusters are a harder test, but their noise was measured on one overloaded laptop, not a real cluster.
-- Placement only uses job types that vary by less than 10%. On a noisy cluster few qualify, and it does little.
-- A simulated fault slows every job type equally. A failing disk would not.
-- Comparing machines with each other fails if many slow down at once. A cap on quarantine limits the damage and raises an alert.
-- Gradual faults and very small slowdowns are the hardest to find.
-- The real run is small, on one laptop. A fault that limited memory was tried and left out, because it made jobs about 27 times slower. Network faults were not tried.
-
-## How it works
-
-```
-  Job queue ----------> Scheduler ----------> Machines
-                        ^      ^                 |
-          in or out     |      | suspicion       | finished jobs
-                        |      | scores          v
-  Quarantine -----------+      |              Job records
-      ^                        |                 |
-      +-------- flags ------ Detector <----------+
-```
-
-- **Baseline:** learns the normal runtime and spread of each job type from recent runs on *other* machines.
-- **Detector:** a CUSUM, or running sum of evidence. Each job adds `d * (x - d/2) / sigma^2`, where `x` is how slow the run was on a log scale, `d` is the slowdown to catch and `sigma` is how much that job type varies.
-- **Placement:** when a suspect frees up, it takes the most predictable of the 100 oldest waiting jobs. Urgent jobs never go to suspects.
-- **Quarantine:** flagged machines leave service, then return on probation. At most 2% can be out at once.
-
-The detector and placement never see the simulator's hidden truth, and a test enforces it.
+My first baseline used the median of the last 500 runs. When a simulated software release slowed one job type everywhere, it took days to catch up, and healthy machines were flagged 144 times in nine test runs with placement on. Using the last 30 runs cuts that to 7 ([`release.md`](results/release.md)).
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/). It installs the right Python and packages.
+You need [uv](https://docs.astral.sh/uv/), and Docker for `make real`.
 
 ```bash
-make reproduce   # the main simulated results and the chart, about 25 minutes
-make messy       # the messier clusters, about 25 minutes
 make sim         # one simulated run, a few seconds
-make test        # style, types and tests
-make real        # the container run: needs Docker, takes about an hour
+make -j4 test    # lint, types and tests, under a minute
+make reproduce   # the tidy table and the chart, about 25 minutes
+make messy       # the messy table, about 25 minutes
+make release     # the software release test, about 90 seconds
+make real ARGS="--name mine"   # the container experiment, about 90 minutes
 ```
 
-The simulated results are identical on every run. The real ones are not. They were measured on an Apple M2 with Docker Desktop, so run it on an otherwise idle machine. On Linux, set `PACER_BIND` to the address of the Docker bridge. That setup is untested.
+Times are from an Apple M2. The simulated commands are seeded, so results are identical on every run. `make real` is untested on Linux, where `PACER_BIND` must be the Docker bridge address.
+
+## Limits
+
+The 2% and 8% in the messy clusters were measured in container run 2, on one overloaded laptop. Simulated faults slow every job type equally, whereas a failing disk would mostly slow jobs that use the disk.
 
 ## Prior work
 
-Finding slow machines, and testing them actively, are both established ideas.
+[IASO](https://www.usenix.org/system/files/atc19-panda_0.pdf) (2019) finds fail-slow machines by comparing peers. [A 2024 study of ML research clusters](https://arxiv.org/pdf/2410.21680) covers "lemon" nodes that repeatedly make jobs fail. [FALCON](https://arxiv.org/pdf/2410.12588) (2024) benchmarks suspect GPUs, and [SuperBench](https://www.usenix.org/conference/atc24/presentation/xiong) (2024) chooses when to run which benchmarks. Pacer uses ordinary queued jobs where FALCON and SuperBench use benchmarks.
 
-- [IASO](https://www.usenix.org/system/files/atc19-panda_0.pdf) (2019) finds fail-slow machines by comparing peers, using timeouts.
-- [Revisiting Reliability in Large-Scale Machine Learning Research Clusters](https://arxiv.org/pdf/2410.21680) (2024) studies "lemon" nodes that repeatedly make jobs fail.
-- [FALCON](https://arxiv.org/pdf/2410.12588) (2024) detects slow training jobs, then benchmarks the suspect GPUs.
-- [SuperBench](https://www.usenix.org/conference/atc24/presentation/xiong) (2024) chooses when to run which benchmarks.
-
-Pacer looks at one narrower question: how far ordinary queued jobs, chosen for their predictability, can stand in for a benchmark.
+Built with [Claude Code](https://claude.com/claude-code).
